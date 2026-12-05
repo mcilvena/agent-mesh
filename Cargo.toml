@@ -34,7 +34,7 @@ rustls-webpki = { version = "0.103", default-features = false, features = ["ring
 rustls-pemfile = "2"
 rcgen = { version = "0.13", features = ["pem", "x509-parser"] }
 x509-parser = "0.16"
-ed25519-dalek = { version = "2", features = ["rand_core", "pkcs8"] }
+ed25519-dalek = { version = "3", features = ["rand_core", "pkcs8"] }
 rand = "0.8"
 
 serde = { version = "1", features = ["derive"] }
