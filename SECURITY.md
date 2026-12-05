@@ -2,7 +2,7 @@
 
 ## Reporting a Vulnerability
 
-Please report security vulnerabilities privately via **GitHub Security Advisories** on [`odian-app/agent-mesh`](https://github.com/odian-app/agent-mesh/security/advisories/new).
+Please report security vulnerabilities privately via **GitHub Security Advisories** on [`mcilvena/agent-mesh`](https://github.com/mcilvena/agent-mesh/security/advisories/new).
 
 Do **not** open public GitHub issues, pull requests, or discussions for suspected security vulnerabilities.
 
