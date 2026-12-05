@@ -10,14 +10,13 @@ Let your AI coding agents discover and collaborate with each other across all yo
 
 ## Why Agent Mesh?
 
-If you run AI coding agents across multiple tools or machines — Claude Code on a laptop, Antigravity on a desktop, Codex on a dev VM, or specialized agents in separate tabs — they are stuck in silos. You end up copy-pasting prompts, files, and outputs between them by hand.
+Agent Mesh is designed for **enterprise agentic engineering environments** (as well as multi-machine personal setups) where different individuals and teams own specialist agents for their domain:
 
-Agent Mesh solves this without cloud relays or heavy infrastructure:
-
-- **Stop playing human clipboard:** Any agent can discover an available specialist (on another tab or another machine), send it a bounded task with files attached, answer clarifying questions mid-task, and pull back the results automatically.
-- **Use the right model and hardware for each job:** Keep your main session focused while delegating a code review to a different vendor's model, a heavy build to your desktop, or a UI pass to another workstation — using either live open sessions or on-demand agent definitions.
-- **Private by default:** Prompts, outputs, and files travel directly machine-to-machine over encrypted mTLS on your existing LAN, Tailscale, or WireGuard network. The lightweight hub only tracks who is online and never sees your data.
-- **Works with any harness, without MCP bloat:** Ships as a single binary taught to any agent via one small [`SKILL.md`](./skills/agent-mesh/SKILL.md) — no per-tool MCP wiring, no permanent tool-schema token tax, and hard loop/depth/timeout guardrails so agents can't spin out of control.
+- **Team-curated specialist capabilities:** An architecture team can maintain an ADR review agent, a security team can expose curated threat-modeling or security-review capabilities, and a platform or design team can run its own domain agents — so any engineer's coding agent can discover and leverage them without duplicating prompts, context, or credentials across every repo (with cross-team hub federation planned in [`FEDERATION.md`](./FEDERATION.md)).
+- **Stop playing human clipboard:** Whether agents live on different teammates' machines, dev VMs, or separate local tabs, any agent can discover an available specialist, attach files, answer clarifying questions mid-task, and pull back verified outputs automatically.
+- **Use the right model and hardware for each job:** Keep your main session focused while delegating to a different vendor's model, a specialized environment, or heavier hardware — using live open sessions or on-demand agent definitions.
+- **Private by default:** Prompts, outputs, and files travel directly peer-to-peer over encrypted mTLS on your existing LAN, Tailscale, or WireGuard network. The lightweight hub only tracks who is online and never sees your data.
+- **Works with any harness, without MCP bloat:** Ships as a single binary taught to any agent (Antigravity, Claude Code, Codex, Gemini CLI, or custom scripts) via one small [`SKILL.md`](./skills/agent-mesh/SKILL.md) — no per-tool MCP wiring, no permanent tool-schema token tax, and hard loop/depth/timeout guardrails so autonomous agents can't spin out of control.
 
 ---
 
