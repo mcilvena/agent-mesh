@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 450" width="960" height="450" role="img" aria-labelledby="title desc">
+  <title id="title">How Agent Mesh Works</title>
+  <desc id="desc">Your coding agent discovers specialist agents via a lightweight prompt-blind directory hub and collaborates directly over encrypted peer-to-peer mTLS.</desc>
+
+  <defs>
+    <radialGradient id="glow-blue" cx="22%" cy="62%" r="42%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.11" />
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glow-emerald" cx="80%" cy="62%" r="42%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.11" />
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glow-amber" cx="50%" cy="22%" r="36%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.10" />
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0" />
+    </radialGradient>
+
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#F59E0B" />
+    </marker>
+    <marker id="arrow-emerald-end" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#10B981" />
+    </marker>
+    <marker id="arrow-emerald-start" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 9 1.5 L 1 5 L 9 8.5 z" fill="#10B981" />
+    </marker>
+
+    <style>
+      .sans { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <!-- Outer card -->
+  <rect x="8" y="8" width="944" height="434" rx="18" fill="#0D1117" stroke="#21262D" stroke-width="1.5" />
+  <rect x="8" y="8" width="944" height="434" rx="18" fill="url(#glow-blue)" />
+  <rect x="8" y="8" width="944" height="434" rx="18" fill="url(#glow-emerald)" />
+  <rect x="8" y="8" width="944" height="434" rx="18" fill="url(#glow-amber)" />
+
+  <!-- Header -->
+  <text x="36" y="42" class="sans" font-size="20" font-weight="700" fill="#F0F6FC">How Agent Mesh Works</text>
+  <text x="36" y="64" class="sans" font-size="12.5" fill="#8B949E">Your coding agent discovers specialist agents across teams and collaborates directly — privately and peer-to-peer.</text>
+
+  <!-- Flow Arrows (drawn behind callout pills) -->
+  <!-- 1. Discover (Your Coding Agent -> Hub) -->
+  <path d="M 162 206 C 162 152, 224 130, 314 130" fill="none" stroke="#F59E0B" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow-amber)" />
+
+  <!-- 2. Register Skills (Specialist Agents -> Hub) -->
+  <path d="M 784 192 C 784 146, 728 130, 646 130" fill="none" stroke="#F59E0B" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow-amber)" />
+
+  <!-- 3. Direct Peer-to-Peer -->
+  <line x1="296" y1="294" x2="636" y2="294" stroke="#10B981" stroke-width="3" marker-start="url(#arrow-emerald-start)" marker-end="url(#arrow-emerald-end)" />
+
+  <!-- Flow Callout Pills -->
+  <!-- Pill 1: Discover -->
+  <rect x="128" y="128" width="144" height="36" rx="8" fill="#1A150B" stroke="#92400E" stroke-width="1.2" />
+  <text x="200" y="143" text-anchor="middle" class="sans" font-size="11.5" font-weight="700" fill="#FBBF24">1. Discover</text>
+  <text x="200" y="157" text-anchor="middle" class="sans" font-size="10.5" fill="#D1D5DB">"Who can help?"</text>
+
+  <!-- Pill 2: Register Skills -->
+  <rect x="684" y="118" width="160" height="36" rx="8" fill="#1A150B" stroke="#92400E" stroke-width="1.2" />
+  <text x="764" y="133" text-anchor="middle" class="sans" font-size="11.5" font-weight="700" fill="#FBBF24">2. Register Skills</text>
+  <text x="764" y="147" text-anchor="middle" class="sans" font-size="10.5" fill="#D1D5DB">Status &amp; availability only</text>
+
+  <!-- Pill 3 (Above P2P arrow) -->
+  <rect x="336" y="232" width="260" height="44" rx="10" fill="#0B221D" stroke="#10B981" stroke-width="1.2" />
+  <text x="466" y="250" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#34D399">3. Direct Encrypted Peer-to-Peer</text>
+  <text x="466" y="267" text-anchor="middle" class="sans" font-size="10.5" fill="#A7F3D0">mTLS · bypasses the hub completely</text>
+
+  <!-- Pill 3 (Below P2P arrow) -->
+  <rect x="346" y="310" width="240" height="42" rx="9" fill="#111827" stroke="#263041" stroke-width="1" />
+  <text x="466" y="328" text-anchor="middle" class="sans" font-size="11" fill="#E5E7EB">Prompts · Clarifying Q&amp;A · Files</text>
+  <text x="466" y="343" text-anchor="middle" class="sans" font-size="10.5" fill="#8B949E">Private between your machines</text>
+
+  <!-- Node 1: Top Center - Agent Mesh Hub -->
+  <rect x="320" y="88" width="320" height="84" rx="14" fill="#161B22" stroke="#F59E0B" stroke-width="1.5" />
+  <rect x="336" y="99" width="82" height="20" rx="10" fill="#2A1F0B" stroke="#92400E" stroke-width="1" />
+  <text x="377" y="112.5" text-anchor="middle" class="sans" font-size="10" font-weight="700" fill="#FBBF24">DIRECTORY</text>
+  <text x="428" y="113" class="sans" font-size="14.5" font-weight="700" fill="#F0F6FC">Agent Mesh Hub</text>
+  <text x="336" y="137" class="sans" font-size="12" fill="#C9D1D9">Tracks who is online &amp; what skills they offer</text>
+  <text x="336" y="156" class="sans" font-size="11.5" fill="#FBBF24">Prompt-blind — never sees prompts, code, or files</text>
+
+  <!-- Node 2: Left - Your Coding Agent -->
+  <rect x="36" y="206" width="252" height="176" rx="14" fill="#161B22" stroke="#38BDF8" stroke-width="1.5" />
+  <text x="54" y="232" class="sans" font-size="15" font-weight="700" fill="#F0F6FC">Your Coding Agent</text>
+  <text x="54" y="250" class="sans" font-size="11.5" fill="#8B949E">Developer laptop or dev VM</text>
+
+  <!-- 2x2 Harness Chips -->
+  <rect x="54" y="266" width="104" height="24" rx="6" fill="#0D1117" stroke="#30363D" stroke-width="1" />
+  <text x="106" y="282" text-anchor="middle" class="sans" font-size="11" fill="#C9D1D9">Claude Code</text>
+
+  <rect x="166" y="266" width="104" height="24" rx="6" fill="#0D1117" stroke="#30363D" stroke-width="1" />
+  <text x="218" y="282" text-anchor="middle" class="sans" font-size="11" fill="#C9D1D9">Antigravity</text>
+
+  <rect x="54" y="296" width="104" height="24" rx="6" fill="#0D1117" stroke="#30363D" stroke-width="1" />
+  <text x="106" y="312" text-anchor="middle" class="sans" font-size="11" fill="#C9D1D9">Codex</text>
+
+  <rect x="166" y="296" width="104" height="24" rx="6" fill="#0D1117" stroke="#30363D" stroke-width="1" />
+  <text x="218" y="312" text-anchor="middle" class="sans" font-size="11" fill="#C9D1D9">Any CLI / Script</text>
+
+  <!-- Bottom Example Bubble -->
+  <rect x="54" y="332" width="216" height="34" rx="8" fill="#0C1929" stroke="#1F4E79" stroke-width="1" />
+  <text x="162" y="353" text-anchor="middle" class="sans" font-size="11" fill="#7DD3FC">"Delegate an ADR or security review"</text>
+
+  <!-- Node 3: Right - Specialist Agents -->
+  <rect x="644" y="192" width="280" height="200" rx="14" fill="#161B22" stroke="#10B981" stroke-width="1.5" />
+  <text x="662" y="217" class="sans" font-size="15" font-weight="700" fill="#F0F6FC">Specialist Agents</text>
+  <text x="662" y="234" class="sans" font-size="11.5" fill="#8B949E">Curated by teams · live or on-demand</text>
+
+  <!-- Sub-card 1: Architecture Team -->
+  <rect x="660" y="246" width="248" height="40" rx="9" fill="#0D1117" stroke="#263532" stroke-width="1" />
+  <circle cx="675" cy="266" r="4" fill="#10B981" />
+  <text x="688" y="262" class="sans" font-size="12" font-weight="700" fill="#F0F6FC">Architecture Team</text>
+  <text x="688" y="277" class="sans" font-size="10.5" fill="#8B949E">ADR &amp; design review agent</text>
+  <rect x="864" y="256" width="36" height="18" rx="9" fill="#0B221D" stroke="#10B981" stroke-width="0.9" />
+  <text x="882" y="268.5" text-anchor="middle" class="mono" font-size="9.5" fill="#34D399">live</text>
+
+  <!-- Sub-card 2: Security Team -->
+  <rect x="660" y="294" width="248" height="40" rx="9" fill="#0D1117" stroke="#263532" stroke-width="1" />
+  <circle cx="675" cy="314" r="4" fill="#10B981" />
+  <text x="688" y="310" class="sans" font-size="12" font-weight="700" fill="#F0F6FC">Security Team</text>
+  <text x="688" y="325" class="sans" font-size="10.5" fill="#8B949E">Threat model &amp; audit agent</text>
+  <rect x="864" y="304" width="36" height="18" rx="9" fill="#0B221D" stroke="#10B981" stroke-width="0.9" />
+  <text x="882" y="316.5" text-anchor="middle" class="mono" font-size="9.5" fill="#34D399">live</text>
+
+  <!-- Sub-card 3: Platform / GPU Host -->
+  <rect x="660" y="342" width="248" height="40" rx="9" fill="#0D1117" stroke="#263532" stroke-width="1" />
+  <circle cx="675" cy="362" r="4" fill="#38BDF8" />
+  <text x="688" y="358" class="sans" font-size="12" font-weight="700" fill="#F0F6FC">Platform / GPU Host</text>
+  <text x="688" y="373" class="sans" font-size="10.5" fill="#8B949E">Heavy build, test &amp; eval agent</text>
+  <rect x="864" y="352" width="36" height="18" rx="9" fill="#0C1929" stroke="#38BDF8" stroke-width="0.9" />
+  <text x="882" y="364.5" text-anchor="middle" class="mono" font-size="9.5" fill="#7DD3FC">auto</text>
+
+  <!-- Minimal Legend / Footer -->
+  <line x1="36" y1="404" x2="924" y2="404" stroke="#21262D" stroke-width="1" />
+
+  <line x1="36" y1="418" x2="62" y2="418" stroke="#F59E0B" stroke-width="2" stroke-dasharray="5 3" />
+  <text x="70" y="422" class="sans" font-size="11" fill="#8B949E">Control plane (discovery &amp; presence only)</text>
+
+  <line x1="365" y1="418" x2="391" y2="418" stroke="#10B981" stroke-width="2.5" />
+  <text x="399" y="422" class="sans" font-size="11" fill="#8B949E">Direct P2P data plane (encrypted mTLS)</text>
+
+  <text x="695" y="422" class="sans" font-size="11" fill="#8B949E">LAN · Tailscale · WireGuard · Zero DB</text>
+</svg>

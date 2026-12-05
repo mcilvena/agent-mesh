@@ -1,0 +1,16 @@
+# Build artifacts
+/target
+
+# Keys, certificates, and local secrets
+*.key
+*.pem
+.env*
+
+# Backup configs and local runtime state
+*.toml.bak
+crl.json
+issued.json
+*.sock
+
+# OS metadata
+.DS_Store

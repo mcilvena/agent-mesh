@@ -1,0 +1,61 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/mesh-core",
+    "crates/mesh-tracker",
+    "crates/mesh-peer",
+    "crates/agent-mesh",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+repository = "https://github.com/mcilvena/agent-mesh"
+homepage = "https://github.com/mcilvena/agent-mesh"
+description = "Let your AI coding agents discover and collaborate with each other across all your machines — privately and peer-to-peer."
+keywords = ["ai", "agents", "mtls", "mesh", "cli"]
+categories = ["command-line-utilities", "network-programming"]
+readme = "README.md"
+
+[workspace.dependencies]
+mesh-core = { path = "crates/mesh-core" }
+mesh-tracker = { path = "crates/mesh-tracker" }
+mesh-peer = { path = "crates/mesh-peer" }
+
+tokio = { version = "1", features = ["full"] }
+axum = { version = "0.8", features = ["ws", "macros"] }
+axum-server = { version = "0.7", features = ["tls-rustls-no-provider"] }
+tokio-tungstenite = { version = "0.26", features = ["rustls-tls-webpki-roots"] }
+futures-util = "0.3"
+
+rustls = { version = "0.23", default-features = false, features = ["ring", "logging", "std", "tls12"] }
+rustls-webpki = { version = "0.103", default-features = false, features = ["ring", "std"] }
+rustls-pemfile = "2"
+rcgen = { version = "0.13", features = ["pem", "x509-parser"] }
+x509-parser = "0.16"
+ed25519-dalek = { version = "2", features = ["rand_core", "pkcs8"] }
+rand = "0.8"
+
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+clap = { version = "4", features = ["derive", "env"] }
+thiserror = "2"
+anyhow = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+sha2 = "0.10"
+hex = "0.4"
+base64 = "0.22"
+dashmap = "6"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-manual-roots", "json", "stream"] }
+bytes = "1"
+http = "1"
+tower = "0.5"
+libc = "0.2"
+tempfile = "3"
+time = "0.3"
+dirs = "6"
