@@ -1,191 +1,145 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="960" height="440" role="img" aria-labelledby="title desc">
-  <title id="title">Agent Mesh Architecture</title>
-  <desc id="desc">Zero-DB mTLS control-plane tracker with offline Ed25519 CA and direct peer-to-peer mTLS data plane between Machine A and Machine B.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 450" width="960" height="450" role="img" aria-labelledby="title desc">
+  <title id="title">How Agent Mesh Works</title>
+  <desc id="desc">Your coding agent discovers specialist agents via a lightweight prompt-blind directory hub and collaborates directly over encrypted peer-to-peer mTLS.</desc>
 
   <defs>
+    <radialGradient id="glow-blue" cx="22%" cy="62%" r="42%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.11" />
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glow-emerald" cx="80%" cy="62%" r="42%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.11" />
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glow-amber" cx="50%" cy="22%" r="36%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.10" />
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0" />
+    </radialGradient>
+
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#F59E0B" />
+    </marker>
+    <marker id="arrow-emerald-end" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#10B981" />
+    </marker>
+    <marker id="arrow-emerald-start" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 9 1.5 L 1 5 L 9 8.5 z" fill="#10B981" />
+    </marker>
+
     <style>
       .sans { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
-      .mono { font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace; }
-      .title { font-size: 15px; font-weight: 700; fill: #f8fafc; }
-      .subtitle { font-size: 11px; font-weight: 500; fill: #94a3b8; }
-      .card-title { font-size: 13px; font-weight: 700; fill: #f1f5f9; }
-      .label { font-size: 11px; font-weight: 600; fill: #e2e8f0; }
-      .muted { font-size: 10px; fill: #94a3b8; }
-      .badge-text { font-size: 10px; font-weight: 600; }
-      .arrow-label { font-size: 10px; font-weight: 600; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
     </style>
-
-    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0f172a"/>
-      <stop offset="100%" stop-color="#0b1120"/>
-    </linearGradient>
-
-    <linearGradient id="p2pGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#22d3ee"/>
-      <stop offset="50%" stop-color="#34d399"/>
-      <stop offset="100%" stop-color="#22d3ee"/>
-    </linearGradient>
-
-    <filter id="glow" x="-15%" y="-30%" width="130%" height="160%">
-      <feGaussianBlur stdDeviation="3" result="blur"/>
-      <feMerge>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>
-
-    <marker id="arrowControl" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b"/>
-    </marker>
-
-    <marker id="arrowP2pEnd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
-    </marker>
-
-    <marker id="arrowP2pStart" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-      <path d="M 10 1 L 0 5 L 10 9 z" fill="#22d3ee"/>
-    </marker>
-
-    <marker id="arrowCa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa"/>
-    </marker>
   </defs>
 
-  <!-- Outer Self-Contained Dark Card -->
-  <rect x="2" y="2" width="956" height="436" rx="16" fill="url(#bgGrad)" stroke="#1e293b" stroke-width="2"/>
+  <!-- Outer card -->
+  <rect x="8" y="8" width="944" height="434" rx="18" fill="#0D1117" stroke="#21262D" stroke-width="1.5" />
+  <rect x="8" y="8" width="944" height="434" rx="18" fill="url(#glow-blue)" />
+  <rect x="8" y="8" width="944" height="434" rx="18" fill="url(#glow-emerald)" />
+  <rect x="8" y="8" width="944" height="434" rx="18" fill="url(#glow-amber)" />
 
   <!-- Header -->
-  <text x="28" y="34" class="sans title">Agent Mesh Architecture</text>
-  <text x="28" y="50" class="sans subtitle">Zero-DB mTLS control plane + direct peer-to-peer data plane (prompts &amp; artefacts never touch the tracker)</text>
+  <text x="36" y="42" class="sans" font-size="20" font-weight="700" fill="#F0F6FC">How Agent Mesh Works</text>
+  <text x="36" y="64" class="sans" font-size="12.5" fill="#8B949E">Your coding agent discovers specialist agents across teams and collaborates directly — privately and peer-to-peer.</text>
 
-  <!-- Offline Ed25519 CA Badge (Top Right) -->
-  <g transform="translate(690, 20)">
-    <rect x="0" y="0" width="242" height="62" rx="10" fill="#1e1b4b" stroke="#6d28d9" stroke-width="1.5"/>
-    <circle cx="20" cy="22" r="7" fill="#7c3aed" opacity="0.25"/>
-    <path d="M17 22 h6 M20 19 v6" stroke="#c4b5fd" stroke-width="1.5" stroke-linecap="round"/>
-    <text x="34" y="25" class="sans card-title" fill="#ede9fe">Offline Ed25519 CA</text>
-    <text x="14" y="42" class="mono muted" fill="#c4b5fd">ca.key (admin only) · URI-SAN PKI</text>
-    <text x="14" y="55" class="mono muted" fill="#a78bfa">signs 90d bundles + monotonic CRL</text>
-  </g>
+  <!-- Flow Arrows (drawn behind callout pills) -->
+  <!-- 1. Discover (Your Coding Agent -> Hub) -->
+  <path d="M 162 206 C 162 152, 224 130, 314 130" fill="none" stroke="#F59E0B" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow-amber)" />
 
-  <!-- Hub Tracker (Top Center) -->
-  <g transform="translate(310, 20)">
-    <rect x="0" y="0" width="340" height="106" rx="12" fill="#172033" stroke="#f59e0b" stroke-width="1.5"/>
-    <rect x="14" y="12" width="92" height="20" rx="5" fill="#78350f" stroke="#f59e0b" stroke-width="1"/>
-    <text x="60" y="26" text-anchor="middle" class="sans badge-text" fill="#fde68a">CONTROL PLANE</text>
-    <text x="116" y="26" class="sans card-title">Hub Tracker</text>
-    <text x="242" y="26" class="mono muted" fill="#fbbf24">mTLS :7420</text>
+  <!-- 2. Register Skills (Specialist Agents -> Hub) -->
+  <path d="M 784 192 C 784 146, 728 130, 646 130" fill="none" stroke="#F59E0B" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow-amber)" />
 
-    <rect x="14" y="40" width="198" height="52" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
-    <text x="24" y="57" class="sans label">Zero-DB In-Memory Registry</text>
-    <text x="24" y="72" class="mono muted">Control WS · /v1/peers · /v1/crl</text>
-    <text x="24" y="85" class="mono muted">Prompt-blind presence &amp; load</text>
+  <!-- 3. Direct Peer-to-Peer -->
+  <line x1="296" y1="294" x2="636" y2="294" stroke="#10B981" stroke-width="3" marker-start="url(#arrow-emerald-start)" marker-end="url(#arrow-emerald-end)" />
 
-    <rect x="220" y="40" width="106" height="52" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1"/>
-    <text x="273" y="57" text-anchor="middle" class="sans label" fill="#7dd3fc">HTMX Web UI</text>
-    <text x="273" y="72" text-anchor="middle" class="mono muted" fill="#38bdf8">:7425 (opt)</text>
-    <text x="273" y="85" text-anchor="middle" class="muted">Live + Playground</text>
-  </g>
+  <!-- Flow Callout Pills -->
+  <!-- Pill 1: Discover -->
+  <rect x="128" y="128" width="144" height="36" rx="8" fill="#1A150B" stroke="#92400E" stroke-width="1.2" />
+  <text x="200" y="143" text-anchor="middle" class="sans" font-size="11.5" font-weight="700" fill="#FBBF24">1. Discover</text>
+  <text x="200" y="157" text-anchor="middle" class="sans" font-size="10.5" fill="#D1D5DB">"Who can help?"</text>
 
-  <!-- CA -> Tracker CRL/Cert Arrow -->
-  <path d="M 690 52 L 656 52" fill="none" stroke="#a78bfa" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrowCa)"/>
-  <text x="673" y="45" text-anchor="middle" class="mono muted" fill="#c4b5fd">CRL</text>
+  <!-- Pill 2: Register Skills -->
+  <rect x="684" y="118" width="160" height="36" rx="8" fill="#1A150B" stroke="#92400E" stroke-width="1.2" />
+  <text x="764" y="133" text-anchor="middle" class="sans" font-size="11.5" font-weight="700" fill="#FBBF24">2. Register Skills</text>
+  <text x="764" y="147" text-anchor="middle" class="sans" font-size="10.5" fill="#D1D5DB">Status &amp; availability only</text>
 
-  <!-- Machine A (Left) -->
-  <g transform="translate(28, 162)">
-    <rect x="0" y="0" width="286" height="224" rx="12" fill="#172033" stroke="#38bdf8" stroke-width="1.5"/>
-    <text x="16" y="26" class="sans card-title">Machine A</text>
-    <text x="94" y="26" class="sans subtitle">Caller / Live Agent</text>
-    <rect x="208" y="12" width="64" height="20" rx="5" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
-    <text x="240" y="26" text-anchor="middle" class="mono badge-text" fill="#7dd3fc">CLI / SKILL</text>
+  <!-- Pill 3 (Above P2P arrow) -->
+  <rect x="336" y="232" width="260" height="44" rx="10" fill="#0B221D" stroke="#10B981" stroke-width="1.2" />
+  <text x="466" y="250" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#34D399">3. Direct Encrypted Peer-to-Peer</text>
+  <text x="466" y="267" text-anchor="middle" class="sans" font-size="10.5" fill="#A7F3D0">mTLS · bypasses the hub completely</text>
 
-    <!-- Harnesses -->
-    <rect x="16" y="42" width="254" height="58" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
-    <text x="28" y="60" class="sans label">AI Coding Harness</text>
-    <text x="28" y="76" class="mono muted">Claude Code · Antigravity · Codex</text>
-    <text x="28" y="90" class="mono muted" fill="#7dd3fc">Reads SKILL.md (zero-MCP overhead)</text>
+  <!-- Pill 3 (Below P2P arrow) -->
+  <rect x="346" y="310" width="240" height="42" rx="9" fill="#111827" stroke="#263041" stroke-width="1" />
+  <text x="466" y="328" text-anchor="middle" class="sans" font-size="11" fill="#E5E7EB">Prompts · Clarifying Q&amp;A · Files</text>
+  <text x="466" y="343" text-anchor="middle" class="sans" font-size="10.5" fill="#8B949E">Private between your machines</text>
 
-    <!-- CLI Box -->
-    <rect x="16" y="110" width="254" height="64" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
-    <text x="28" y="128" class="mono label" fill="#34d399">agent-mesh CLI</text>
-    <text x="28" y="144" class="mono muted">discover · delegate · reply · cancel</text>
-    <text x="28" y="159" class="mono muted">exit 0 (done) · exit 20 (INPUT_REQUIRED)</text>
+  <!-- Node 1: Top Center - Agent Mesh Hub -->
+  <rect x="320" y="88" width="320" height="84" rx="14" fill="#161B22" stroke="#F59E0B" stroke-width="1.5" />
+  <rect x="336" y="99" width="82" height="20" rx="10" fill="#2A1F0B" stroke="#92400E" stroke-width="1" />
+  <text x="377" y="112.5" text-anchor="middle" class="sans" font-size="10" font-weight="700" fill="#FBBF24">DIRECTORY</text>
+  <text x="428" y="113" class="sans" font-size="14.5" font-weight="700" fill="#F0F6FC">Agent Mesh Hub</text>
+  <text x="336" y="137" class="sans" font-size="12" fill="#C9D1D9">Tracks who is online &amp; what skills they offer</text>
+  <text x="336" y="156" class="sans" font-size="11.5" fill="#FBBF24">Prompt-blind — never sees prompts, code, or files</text>
 
-    <!-- Identity Pill -->
-    <rect x="16" y="184" width="254" height="26" rx="6" fill="#1e1b4b" stroke="#4c1d95" stroke-width="1"/>
-    <text x="143" y="201" text-anchor="middle" class="mono muted" fill="#ddd6fe">urn:agent-mesh:&lt;hub&gt;:peer:&lt;a&gt;</text>
-  </g>
+  <!-- Node 2: Left - Your Coding Agent -->
+  <rect x="36" y="206" width="252" height="176" rx="14" fill="#161B22" stroke="#38BDF8" stroke-width="1.5" />
+  <text x="54" y="232" class="sans" font-size="15" font-weight="700" fill="#F0F6FC">Your Coding Agent</text>
+  <text x="54" y="250" class="sans" font-size="11.5" fill="#8B949E">Developer laptop or dev VM</text>
 
-  <!-- Machine B (Right) -->
-  <g transform="translate(612, 162)">
-    <rect x="0" y="0" width="320" height="224" rx="12" fill="#172033" stroke="#34d399" stroke-width="1.5"/>
-    <text x="16" y="26" class="sans card-title">Machine B</text>
-    <text x="94" y="26" class="sans subtitle">Executing Peer Host</text>
-    <rect x="228" y="12" width="78" height="20" rx="5" fill="#064e3b" stroke="#34d399" stroke-width="1"/>
-    <text x="267" y="26" text-anchor="middle" class="mono badge-text" fill="#6ee7b7">mTLS :7421</text>
+  <!-- 2x2 Harness Chips -->
+  <rect x="54" y="266" width="104" height="24" rx="6" fill="#0D1117" stroke="#30363D" stroke-width="1" />
+  <text x="106" y="282" text-anchor="middle" class="sans" font-size="11" fill="#C9D1D9">Claude Code</text>
 
-    <!-- Peer Daemon -->
-    <rect x="16" y="42" width="288" height="46" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
-    <text x="28" y="60" class="mono label" fill="#6ee7b7">agent-mesh peer serve</text>
-    <text x="28" y="76" class="mono muted">ws-v1 + artefacts + loop/depth/CRL gates</text>
+  <rect x="166" y="266" width="104" height="24" rx="6" fill="#0D1117" stroke="#30363D" stroke-width="1" />
+  <text x="218" y="282" text-anchor="middle" class="sans" font-size="11" fill="#C9D1D9">Antigravity</text>
 
-    <!-- Live Agents vs On-Demand Agents -->
-    <rect x="16" y="98" width="138" height="76" rx="8" fill="#0f172a" stroke="#22d3ee" stroke-width="1"/>
-    <text x="26" y="116" class="sans label" fill="#67e8f9">Live Agents</text>
-    <text x="26" y="132" class="mono muted">local.sock (0600)</text>
-    <text x="26" y="147" class="mono muted">agent listen</text>
-    <text x="26" y="162" class="mono muted">respond / ask / fail</text>
+  <rect x="54" y="296" width="104" height="24" rx="6" fill="#0D1117" stroke="#30363D" stroke-width="1" />
+  <text x="106" y="312" text-anchor="middle" class="sans" font-size="11" fill="#C9D1D9">Codex</text>
 
-    <rect x="166" y="98" width="138" height="76" rx="8" fill="#0f172a" stroke="#34d399" stroke-width="1"/>
-    <text x="176" y="116" class="sans label" fill="#6ee7b7">On-Demand</text>
-    <text x="176" y="132" class="mono muted">agy · claude</text>
-    <text x="176" y="147" class="mono muted">codex · command</text>
-    <text x="176" y="162" class="mono muted">+ *.md auto-discover</text>
+  <rect x="166" y="296" width="104" height="24" rx="6" fill="#0D1117" stroke="#30363D" stroke-width="1" />
+  <text x="218" y="312" text-anchor="middle" class="sans" font-size="11" fill="#C9D1D9">Any CLI / Script</text>
 
-    <!-- Staging Dir -->
-    <rect x="16" y="184" width="288" height="26" rx="6" fill="#0f172a" stroke="#334155" stroke-width="1"/>
-    <text x="160" y="201" text-anchor="middle" class="mono muted">Isolated staging: tasks/&lt;id&gt;/{in,out} + JSONL audit</text>
-  </g>
+  <!-- Bottom Example Bubble -->
+  <rect x="54" y="332" width="216" height="34" rx="8" fill="#0C1929" stroke="#1F4E79" stroke-width="1" />
+  <text x="162" y="353" text-anchor="middle" class="sans" font-size="11" fill="#7DD3FC">"Delegate an ADR or security review"</text>
 
-  <!-- Control Plane Arrows (Dashed Amber) -->
-  <!-- Machine A -> Tracker -->
-  <path d="M 185 162 C 185 112, 235 86, 304 86" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrowControl)"/>
-  <rect x="128" y="100" width="138" height="32" rx="6" fill="#0f172a" stroke="#78350f" stroke-width="1"/>
-  <text x="197" y="114" text-anchor="middle" class="mono arrow-label" fill="#fbbf24">GET /v1/peers</text>
-  <text x="197" y="126" text-anchor="middle" class="sans muted" fill="#fde68a">ranked discovery</text>
+  <!-- Node 3: Right - Specialist Agents -->
+  <rect x="644" y="192" width="280" height="200" rx="14" fill="#161B22" stroke="#10B981" stroke-width="1.5" />
+  <text x="662" y="217" class="sans" font-size="15" font-weight="700" fill="#F0F6FC">Specialist Agents</text>
+  <text x="662" y="234" class="sans" font-size="11.5" fill="#8B949E">Curated by teams · live or on-demand</text>
 
-  <!-- Machine B <-> Tracker -->
-  <path d="M 760 162 C 760 112, 710 92, 656 92" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrowControl)" marker-start="url(#arrowControl)"/>
-  <rect x="688" y="100" width="160" height="32" rx="6" fill="#0f172a" stroke="#78350f" stroke-width="1"/>
-  <text x="768" y="114" text-anchor="middle" class="mono arrow-label" fill="#fbbf24">Control WS (5s ping)</text>
-  <text x="768" y="126" text-anchor="middle" class="sans muted" fill="#fde68a">PeerCard · load · CRL fan-out</text>
+  <!-- Sub-card 1: Architecture Team -->
+  <rect x="660" y="246" width="248" height="40" rx="9" fill="#0D1117" stroke="#263532" stroke-width="1" />
+  <circle cx="675" cy="266" r="4" fill="#10B981" />
+  <text x="688" y="262" class="sans" font-size="12" font-weight="700" fill="#F0F6FC">Architecture Team</text>
+  <text x="688" y="277" class="sans" font-size="10.5" fill="#8B949E">ADR &amp; design review agent</text>
+  <rect x="864" y="256" width="36" height="18" rx="9" fill="#0B221D" stroke="#10B981" stroke-width="0.9" />
+  <text x="882" y="268.5" text-anchor="middle" class="mono" font-size="9.5" fill="#34D399">live</text>
 
-  <!-- Direct mTLS P2P Data Plane Arrow (Solid Glowing Cyan/Emerald) -->
-  <path d="M 322 276 L 604 276" fill="none" stroke="url(#p2pGrad)" stroke-width="3.5" filter="url(#glow)" marker-start="url(#arrowP2pStart)" marker-end="url(#arrowP2pEnd)"/>
+  <!-- Sub-card 2: Security Team -->
+  <rect x="660" y="294" width="248" height="40" rx="9" fill="#0D1117" stroke="#263532" stroke-width="1" />
+  <circle cx="675" cy="314" r="4" fill="#10B981" />
+  <text x="688" y="310" class="sans" font-size="12" font-weight="700" fill="#F0F6FC">Security Team</text>
+  <text x="688" y="325" class="sans" font-size="10.5" fill="#8B949E">Threat model &amp; audit agent</text>
+  <rect x="864" y="304" width="36" height="18" rx="9" fill="#0B221D" stroke="#10B981" stroke-width="0.9" />
+  <text x="882" y="316.5" text-anchor="middle" class="mono" font-size="9.5" fill="#34D399">live</text>
 
-  <!-- P2P Callout Card -->
-  <g transform="translate(342, 212)">
-    <rect x="0" y="0" width="242" height="52" rx="8" fill="#042f2e" stroke="#2dd4bf" stroke-width="1.2"/>
-    <text x="121" y="17" text-anchor="middle" class="sans arrow-label" fill="#5eead4">Direct mTLS P2P Data Plane</text>
-    <text x="121" y="32" text-anchor="middle" class="mono muted" fill="#ccfbf1">ws-v1 + HTTPS artefacts</text>
-    <text x="121" y="45" text-anchor="middle" class="sans muted" fill="#99f6e4">Never touches tracker</text>
-  </g>
+  <!-- Sub-card 3: Platform / GPU Host -->
+  <rect x="660" y="342" width="248" height="40" rx="9" fill="#0D1117" stroke="#263532" stroke-width="1" />
+  <circle cx="675" cy="362" r="4" fill="#38BDF8" />
+  <text x="688" y="358" class="sans" font-size="12" font-weight="700" fill="#F0F6FC">Platform / GPU Host</text>
+  <text x="688" y="373" class="sans" font-size="10.5" fill="#8B949E">Heavy build, test &amp; eval agent</text>
+  <rect x="864" y="352" width="36" height="18" rx="9" fill="#0C1929" stroke="#38BDF8" stroke-width="0.9" />
+  <text x="882" y="364.5" text-anchor="middle" class="mono" font-size="9.5" fill="#7DD3FC">auto</text>
 
-  <g transform="translate(342, 290)">
-    <rect x="0" y="0" width="242" height="44" rx="8" fill="#0f172a" stroke="#1e293b" stroke-width="1"/>
-    <text x="121" y="17" text-anchor="middle" class="mono muted" fill="#e2e8f0">prompts · INPUT_REQUIRED Q&amp;A</text>
-    <text x="121" y="33" text-anchor="middle" class="mono muted" fill="#6ee7b7">SHA-256 files · TraceEnvelope</text>
-  </g>
+  <!-- Minimal Legend / Footer -->
+  <line x1="36" y1="404" x2="924" y2="404" stroke="#21262D" stroke-width="1" />
 
-  <!-- Legend Footer -->
-  <g transform="translate(28, 404)">
-    <line x1="0" y1="8" x2="28" y2="8" stroke="#f59e0b" stroke-width="2" stroke-dasharray="5 3"/>
-    <text x="36" y="12" class="sans muted">Control Plane (discovery, presence, load, CRL)</text>
+  <line x1="36" y1="418" x2="62" y2="418" stroke="#F59E0B" stroke-width="2" stroke-dasharray="5 3" />
+  <text x="70" y="422" class="sans" font-size="11" fill="#8B949E">Control plane (discovery &amp; presence only)</text>
 
-    <line x1="310" y1="8" x2="338" y2="8" stroke="url(#p2pGrad)" stroke-width="3"/>
-    <text x="346" y="12" class="sans muted">Direct mTLS Data Plane (prompts, Q&amp;A, artefacts)</text>
+  <line x1="365" y1="418" x2="391" y2="418" stroke="#10B981" stroke-width="2.5" />
+  <text x="399" y="422" class="sans" font-size="11" fill="#8B949E">Direct P2P data plane (encrypted mTLS)</text>
 
-    <line x1="650" y1="8" x2="678" y2="8" stroke="#a78bfa" stroke-width="1.5" stroke-dasharray="4 3"/>
-    <text x="686" y="12" class="sans muted">Offline Ed25519 CA &amp; URI-SAN PKI</text>
-  </g>
+  <text x="695" y="422" class="sans" font-size="11" fill="#8B949E">LAN · Tailscale · WireGuard · Zero DB</text>
 </svg>

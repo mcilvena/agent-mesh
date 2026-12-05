@@ -6,7 +6,7 @@
 
 Let your AI coding agents discover and collaborate with each other across all your machines — privately and peer-to-peer.
 
-![Agent Mesh Architecture](./docs/assets/architecture.svg)
+![How Agent Mesh Works](./docs/assets/architecture.svg)
 
 ## Why Agent Mesh?
 
