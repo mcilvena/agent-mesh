@@ -4,16 +4,20 @@
 [![Rust](https://img.shields.io/badge/Built%20with-Rust-orange.svg)](./Cargo.toml)
 [![TLS 1.3 mTLS](https://img.shields.io/badge/Transport-TLS%201.3%20mTLS-emerald.svg)](./docs/protocol-ws-v1.md)
 
-Discover live specialist AI agents across your private LAN, Tailscale, or WireGuard cluster and delegate bounded tasks directly peer-to-peer.
+Let your AI coding agents discover and collaborate with each other across all your machines — privately and peer-to-peer.
 
 ![Agent Mesh Architecture](./docs/assets/architecture.svg)
 
 ## Why Agent Mesh?
 
-- **Zero-DB Control Plane:** An in-memory tracker (`mTLS :7420`) indexes live peers, capabilities, and load, self-healing in seconds on restart and optionally serving an HTMX dashboard (`:7425`).
-- **Direct mTLS P2P Data Plane:** Task prompts, mid-task `INPUT_REQUIRED` Q&A, and SHA-256-verified artefacts travel directly between peers (`ws-v1` + HTTPS `:7421`) — never through the tracker.
-- **Live & On-Demand Multi-Agent Peers:** Route tasks into warm open sessions (`agent listen` over `local.sock`) or spawn headless drivers (`agy`, `claude`, `codex`, `command`) and auto-discovered `*.md` agents with per-agent loop detection.
-- **Zero-MCP Single Static Binary:** One Rust binary with an offline Ed25519 Cluster CA and a 4-command CLI taught to any coding harness via [`SKILL.md`](./skills/agent-mesh/SKILL.md).
+If you run AI coding agents across multiple tools or machines — Claude Code on a laptop, Antigravity on a desktop, Codex on a dev VM, or specialized agents in separate tabs — they are stuck in silos. You end up copy-pasting prompts, files, and outputs between them by hand.
+
+Agent Mesh solves this without cloud relays or heavy infrastructure:
+
+- **Stop playing human clipboard:** Any agent can discover an available specialist (on another tab or another machine), send it a bounded task with files attached, answer clarifying questions mid-task, and pull back the results automatically.
+- **Use the right model and hardware for each job:** Keep your main session focused while delegating a code review to a different vendor's model, a heavy build to your desktop, or a UI pass to another workstation — using either live open sessions or on-demand agent definitions.
+- **Private by default:** Prompts, outputs, and files travel directly machine-to-machine over encrypted mTLS on your existing LAN, Tailscale, or WireGuard network. The lightweight hub only tracks who is online and never sees your data.
+- **Works with any harness, without MCP bloat:** Ships as a single binary taught to any agent via one small [`SKILL.md`](./skills/agent-mesh/SKILL.md) — no per-tool MCP wiring, no permanent tool-schema token tax, and hard loop/depth/timeout guardrails so agents can't spin out of control.
 
 ---
 
