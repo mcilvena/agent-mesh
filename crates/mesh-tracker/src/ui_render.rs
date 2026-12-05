@@ -40,6 +40,7 @@ pub fn render_login_page(error: Option<&str>) -> String {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Agent Mesh Hub — Sign In</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0f17'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%2306b6d4' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%236366f1'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/assets/styles.css">
   <script src="/assets/app.js" defer></script>
 </head>
@@ -79,6 +80,7 @@ pub fn render_dashboard(state: &TrackerState) -> String {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Agent Mesh Hub — {hub_id}</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0f17'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%2306b6d4' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%236366f1'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/assets/styles.css">
   <script src="/assets/htmx.min.js"></script>
   <script src="/assets/sse.js"></script>
@@ -88,40 +90,44 @@ pub fn render_dashboard(state: &TrackerState) -> String {
   <div id="sse-root" class="app-shell" hx-ext="sse" sse-connect="/ui/sse">
     <header class="topbar">
       <div class="brand">
-        <span>Agent Mesh Hub</span>
+        <h1 class="brand-title">Agent Mesh Hub</h1>
         <span class="brand-sub">{hub_id}</span>
         <span class="badge badge-blind" title="Tracker never receives prompts, outputs, or artefacts">prompt-blind</span>
       </div>
       <div class="topbar-actions">
         <div id="kpi-strip" sse-swap="kpis">{kpis}</div>
-        <button type="button" class="btn btn-ghost" data-theme-toggle>Theme</button>
+        <span class="topbar-divider" aria-hidden="true"></span>
+        <button type="button" class="btn btn-ghost" data-theme-toggle>Light Mode</button>
         <form method="post" action="/logout" style="margin:0;">
           <button type="submit" class="btn btn-ghost">Logout</button>
         </form>
       </div>
     </header>
 
-    <nav class="tabs" role="tablist">
-      <button type="button" class="tab-btn active" data-tab-target="topology">Topology</button>
-      <button type="button" class="tab-btn" data-tab-target="feed">Traces &amp; Events</button>
-      <button type="button" class="tab-btn" data-tab-target="playground">Playground</button>
-    </nav>
+    <main class="main-content">
+      <nav class="tabs" role="tablist" aria-label="Hub views">
+        <button type="button" class="tab-btn active" role="tab" aria-selected="true" aria-controls="panel-topology" data-tab-target="topology">Topology</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-feed" data-tab-target="feed">Traces &amp; Events</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-playground" data-tab-target="playground">Playground</button>
+      </nav>
 
-    <section class="tab-panel active" data-tab-panel="topology">
-      <div id="topology-panel" sse-swap="topology">{topology}</div>
-    </section>
+      <section id="panel-topology" class="tab-panel active" role="tabpanel" data-tab-panel="topology">
+        <div id="topology-panel" sse-swap="topology">{topology}</div>
+      </section>
 
-    <section class="tab-panel" data-tab-panel="feed">
-      <div style="margin-bottom:12px;display:flex;gap:10px;align-items:center;">
-        <input type="search" data-filter-input placeholder="Filter traces and events by peer, skill, trace_id, or state..."
-          style="width:100%;max-width:460px;padding:8px 11px;border-radius:var(--radius-sm);border:1px solid var(--border-strong);background:var(--surface);color:var(--text);">
-      </div>
-      <div id="feed-panel" sse-swap="feed">{feed}</div>
-    </section>
+      <section id="panel-feed" class="tab-panel" role="tabpanel" data-tab-panel="feed">
+        <div style="margin-bottom:12px;display:flex;gap:10px;align-items:center;">
+          <input id="feed-filter" name="filter" type="search" data-filter-input aria-label="Filter traces and events"
+            placeholder="Filter traces and events by peer, skill, trace_id, or state..."
+            style="width:100%;max-width:460px;padding:8px 11px;border-radius:var(--radius-sm);border:1px solid var(--border-strong);background:var(--surface);color:var(--text);">
+        </div>
+        <div id="feed-panel" sse-swap="feed">{feed}</div>
+      </section>
 
-    <section class="tab-panel" data-tab-panel="playground">
-      {playground}
-    </section>
+      <section id="panel-playground" class="tab-panel" role="tabpanel" data-tab-panel="playground">
+        {playground}
+      </section>
+    </main>
   </div>
 </body>
 </html>"#
@@ -154,10 +160,12 @@ pub fn render_topology(state: &TrackerState) -> String {
     let mut peers: Vec<PeerCard> = state.peers.iter().map(|e| e.value().card.clone()).collect();
     sort_peers(&mut peers);
 
-    let width = 760i32;
-    let height = 420i32;
-    let hub_x = width / 2;
-    let hub_y = height / 2;
+    let hub_x = 0.0_f64;
+    let hub_y = 0.0_f64;
+    let mut min_x = -56.0_f64;
+    let mut max_x = 56.0_f64;
+    let mut min_y = -56.0_f64;
+    let mut max_y = 56.0_f64;
 
     let mut svg_edges = String::new();
     let mut svg_nodes = String::new();
@@ -167,8 +175,8 @@ pub fn render_topology(state: &TrackerState) -> String {
     let hub_label = escape_html(&state.hub_id);
     let _ = writeln!(
         svg_nodes,
-        r##"<g class="svg-node svg-node-hub" data-node-inspect="hub" transform="translate({hub_x},{hub_y})">
-  <circle r="34" fill="var(--surface)" stroke="var(--accent-indigo)" stroke-width="2.5"></circle>
+        r##"<g class="svg-node svg-node-hub" role="button" tabindex="0" aria-label="Inspect hub {hub_label}" data-node-inspect="hub" transform="translate(0,0)">
+  <circle r="36" fill="var(--surface)" stroke="var(--accent-indigo)" stroke-width="2.5"></circle>
   <text text-anchor="middle" dy="-2" fill="var(--text)" font-size="12" font-weight="600">HUB</text>
   <text text-anchor="middle" dy="14" fill="var(--text-muted)" font-size="10">{hub_label}</text>
 </g>"##
@@ -181,14 +189,17 @@ pub fn render_topology(state: &TrackerState) -> String {
 
     let count = peers.len();
     if count > 0 {
-        let radius_x = 220.0_f64;
-        let radius_y = 140.0_f64;
+        let radius_x = if count == 1 { 195.0_f64 } else { 245.0_f64 };
+        let radius_y = if count == 1 { 0.0_f64 } else { 165.0_f64 };
 
         for (idx, peer) in peers.iter().enumerate() {
-            let angle =
-                (idx as f64 / count as f64) * std::f64::consts::TAU - std::f64::consts::FRAC_PI_2;
-            let px = (hub_x as f64 + radius_x * angle.cos()).round() as i32;
-            let py = (hub_y as f64 + radius_y * angle.sin()).round() as i32;
+            let angle = if count == 1 {
+                0.0
+            } else {
+                (idx as f64 / count as f64) * std::f64::consts::TAU - std::f64::consts::FRAC_PI_2
+            };
+            let px = (hub_x + radius_x * angle.cos()).round();
+            let py = (hub_y + radius_y * angle.sin()).round();
 
             let edge_cls = if peer.active_tasks > 0 {
                 "svg-edge svg-edge-active"
@@ -197,7 +208,7 @@ pub fn render_topology(state: &TrackerState) -> String {
             };
             let _ = writeln!(
                 svg_edges,
-                r#"<line class="{edge_cls}" x1="{hub_x}" y1="{hub_y}" x2="{px}" y2="{py}" stroke="var(--border-strong)" stroke-width="1.6" />"#
+                r#"<line class="{edge_cls}" x1="0" y1="0" x2="{px}" y2="{py}" stroke="var(--border-strong)" stroke-width="1.6" />"#
             );
 
             let has_live = peer.skills.iter().any(|s| s.mode == SkillMode::Live);
@@ -215,11 +226,18 @@ pub fn render_topology(state: &TrackerState) -> String {
             let load_txt = format!("{}/{}", peer.active_tasks, peer.max_concurrency);
             let node_id = format!("peer:{}", peer.peer_id);
             let node_id_esc = escape_html(&node_id);
+            let peer_w = ((peer.peer_id.chars().count() as f64) * 7.2 + 28.0).max(92.0);
+            let peer_half_w = peer_w / 2.0;
+
+            min_x = min_x.min(px - peer_half_w);
+            max_x = max_x.max(px + peer_half_w);
+            min_y = min_y.min(py - 22.0);
+            max_y = max_y.max(py + 22.0);
 
             let _ = writeln!(
                 svg_nodes,
-                r#"<g class="svg-node svg-node-peer {mode_cls}" data-node-inspect="{node_id_esc}" transform="translate({px},{py})">
-  <circle r="26" fill="var(--surface)" stroke="{stroke}" stroke-width="2.2"></circle>
+                r#"<g class="svg-node svg-node-peer {mode_cls}" role="button" tabindex="0" aria-label="Inspect peer {pid_esc}" data-node-inspect="{node_id_esc}" transform="translate({px},{py})">
+  <rect x="-{peer_half_w:.1}" y="-22" width="{peer_w:.1}" height="44" rx="22" fill="var(--surface)" stroke="{stroke}" stroke-width="2.2"></rect>
   <text text-anchor="middle" dy="-2" fill="var(--text)" font-size="11" font-weight="600">{pid_esc}</text>
   <text text-anchor="middle" dy="13" fill="var(--text-muted)" font-size="10">{load_txt}</text>
 </g>"#
@@ -230,17 +248,33 @@ pub fn render_topology(state: &TrackerState) -> String {
                 render_inspect_inner(state, &node_id)
             );
 
-            // Render skill leaf nodes around the peer
+            // Render skill leaf nodes around the peer with non-overlapping spacing
             let skill_count = peer.skills.len();
+            let max_pill_w = peer
+                .skills
+                .iter()
+                .map(|s| ((s.skill_id.chars().count() as f64) * 6.8 + 24.0).max(76.0))
+                .fold(76.0_f64, f64::max);
+            let spread_step = if skill_count <= 3 { 0.62 } else { 0.48 };
+            let skill_r = ((max_pill_w + 16.0) / spread_step).max(108.0);
+
             for (s_idx, skill) in peer.skills.iter().enumerate() {
                 let spread = if skill_count <= 1 {
                     0.0
                 } else {
-                    ((s_idx as f64) - (skill_count as f64 - 1.0) / 2.0) * 0.42
+                    ((s_idx as f64) - (skill_count as f64 - 1.0) / 2.0) * spread_step
                 };
                 let s_angle = angle + spread;
-                let sx = (px as f64 + 78.0 * s_angle.cos()).round() as i32;
-                let sy = (py as f64 + 78.0 * s_angle.sin()).round() as i32;
+                let sx = (px + skill_r * s_angle.cos()).round();
+                let sy = (py + skill_r * s_angle.sin()).round();
+                let pill_w = ((skill.skill_id.chars().count() as f64) * 6.8 + 24.0).max(76.0);
+                let pill_half_w = pill_w / 2.0;
+
+                min_x = min_x.min(sx - pill_half_w);
+                max_x = max_x.max(sx + pill_half_w);
+                min_y = min_y.min(sy - 13.0);
+                max_y = max_y.max(sy + 13.0);
+
                 let s_cls = match skill.mode {
                     SkillMode::Live => "svg-node-live",
                     SkillMode::OnDemand => "svg-node-ondemand",
@@ -255,8 +289,8 @@ pub fn render_topology(state: &TrackerState) -> String {
                 );
                 let _ = writeln!(
                     svg_nodes,
-                    r#"<g class="svg-node {s_cls}" data-node-inspect="{s_node_esc}" transform="translate({sx},{sy})">
-  <rect x="-36" y="-12" width="72" height="24" rx="12" fill="var(--surface-inset)" stroke="var(--border-strong)" stroke-width="1.2"></rect>
+                    r#"<g class="svg-node {s_cls}" role="button" tabindex="0" aria-label="Inspect skill {s_label} on {pid_esc}" data-node-inspect="{s_node_esc}" transform="translate({sx},{sy})">
+  <rect x="-{pill_half_w:.1}" y="-13" width="{pill_w:.1}" height="26" rx="13" fill="var(--surface-inset)" stroke="var(--border-strong)" stroke-width="1.2"></rect>
   <text text-anchor="middle" dy="4" fill="var(--text-muted)" font-size="10">{s_label}</text>
 </g>"#
                 );
@@ -269,6 +303,17 @@ pub fn render_topology(state: &TrackerState) -> String {
         }
     }
 
+    let pad_x = 34.0_f64;
+    let pad_y = 32.0_f64;
+    let content_w = (max_x - min_x) + pad_x * 2.0;
+    let content_h = (max_y - min_y) + pad_y * 2.0;
+    let vb_w = content_w.ceil().max(480.0);
+    let vb_h = content_h.ceil().max(280.0);
+    let vb_x = (min_x - pad_x - (vb_w - content_w) / 2.0).floor() as i32;
+    let vb_y = (min_y - pad_y - (vb_h - content_h) / 2.0).floor() as i32;
+    let vb_w_i = vb_w as i32;
+    let vb_h_i = vb_h as i32;
+
     let default_inspector = render_inspect_inner(state, "hub");
     let empty_note = if count == 0 {
         r#"<div class="empty-state">No peers currently connected to this hub.</div>"#
@@ -279,7 +324,7 @@ pub fn render_topology(state: &TrackerState) -> String {
     format!(
         r#"<div class="topo-grid">
   <div class="topo-canvas">
-    <svg viewBox="0 0 {width} {height}" width="100%" height="420" role="img" aria-label="Mesh Topology">
+    <svg viewBox="{vb_x} {vb_y} {vb_w_i} {vb_h_i}" width="100%" height="420" role="img" aria-label="Mesh Topology">
       {svg_edges}
       {svg_nodes}
     </svg>
@@ -391,7 +436,7 @@ fn render_peer_inspector(card: &PeerCard) -> String {
                     SkillMode::OnDemand => r#"<span class="badge badge-ondemand">on-demand</span>"#,
                 };
                 format!(
-                    r#"<button type="button" class="chip" data-node-inspect="{node_ref}" style="cursor:pointer;">{s_id} {mode_badge}</button>"#
+                    r#"<button type="button" class="chip chip-link" data-node-inspect="{node_ref}">{s_id} {mode_badge}</button>"#
                 )
             })
             .collect::<Vec<_>>()
@@ -448,11 +493,11 @@ fn render_skill_inspector(card: &PeerCard, skill: &mesh_core::SkillDeclaration) 
         SkillMode::OnDemand => r#"<span class="badge badge-ondemand">on-demand</span>"#,
     };
     let agent_row = match &skill.agent_id {
-        Some(aid) => format!(
+        Some(aid) if aid != &skill.skill_id => format!(
             r#"<div>Agent ID: <code class="mono">{}</code></div>"#,
             escape_html(aid)
         ),
-        None => String::new(),
+        _ => String::new(),
     };
     let tags_html = if card.tags.is_empty() {
         r#"<span style="color:var(--text-dim);">none</span>"#.to_string()
@@ -475,8 +520,8 @@ fn render_skill_inspector(card: &PeerCard, skill: &mesh_core::SkillDeclaration) 
   <h3 style="margin:4px 0;">{sid}</h3>
   <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
     {mode_badge}
-    <span class="chip">{driver}</span>
-    <button type="button" class="chip" data-node-inspect="{peer_node}" style="cursor:pointer;">peer: {pid}</button>
+    <span class="chip">driver: {driver}</span>
+    <button type="button" class="chip chip-link" data-node-inspect="{peer_node}">peer: {pid} &rarr;</button>
   </div>
 </div>
 <div class="inspector-section">
@@ -596,13 +641,19 @@ pub fn render_feed(state: &TrackerState) -> String {
 
     format!(
         r#"<div class="split-feed">
-  <section class="trace-list">
-    <h3 style="margin:0 0 6px;font-size:0.95rem;">Task Traces</h3>
-    {trace_cards}
+  <section class="panel">
+    <div class="panel-header"><span>Task Traces</span></div>
+    <div class="panel-body trace-list" data-filter-container>
+      {trace_cards}
+      <div class="empty-state" data-filter-empty style="display:none;">No matching task traces.</div>
+    </div>
   </section>
-  <section class="event-list">
-    <h3 style="margin:0 0 6px;font-size:0.95rem;">Control &amp; Telemetry Events</h3>
-    {event_rows}
+  <section class="panel">
+    <div class="panel-header"><span>Control &amp; Telemetry Events</span></div>
+    <div class="panel-body event-list" data-filter-container>
+      {event_rows}
+      <div class="empty-state" data-filter-empty style="display:none;">No matching control or telemetry events.</div>
+    </div>
   </section>
 </div>"#
     )
@@ -769,19 +820,22 @@ fn render_event_row(ev: &UiEvent) -> String {
 /// Renders the Playground tab HTML.
 pub fn render_playground(state: &TrackerState) -> String {
     if state.ui_caller_identity.is_none() {
-        return r#"<div class="playground-grid">
-  <div class="playground-form">
-    <h3 style="margin:0;">Playground (Read-Only)</h3>
+        let cmd = "agent-mesh tracker serve --ui-caller-identity <caller.toml>";
+        return format!(
+            r#"<div class="panel" style="max-width:680px;">
+  <div class="panel-header">
+    <span>Playground (Read-Only)</span>
+    <span class="badge badge-warn">read-only</span>
+  </div>
+  <div class="panel-body" style="display:flex;flex-direction:column;gap:12px;">
     <p style="color:var(--text-muted);margin:0;">
       Live task delegation from the Hub UI requires an explicit caller mTLS identity bundle.
-      Restart the tracker with <code>--ui-caller-identity &lt;caller.toml&gt;</code> to enable it.
+      Restart the tracker with the flag below to enable interactive task delegation:
     </p>
-  </div>
-  <div class="playground-result">
-    <div class="empty-state">Delegation disabled in read-only mode.</div>
+    <div class="cli-snippet"><code>{cmd}</code><button type="button" class="copy-btn" data-copy="{cmd}">Copy</button></div>
   </div>
 </div>"#
-            .to_string();
+        );
     }
 
     let mut skills: Vec<String> = state

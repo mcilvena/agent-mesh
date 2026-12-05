@@ -11,6 +11,9 @@
   function applyTheme(theme) {
     if (theme === "light" || theme === "dark") {
       document.documentElement.dataset.theme = theme;
+      document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
+        btn.textContent = theme === "light" ? "Dark Mode" : "Light Mode";
+      });
     }
   }
 
@@ -23,7 +26,11 @@
     if (!tabId) return;
     state.activeTab = tabId;
     document.querySelectorAll("[data-tab-target]").forEach(function (btn) {
-      btn.classList.toggle("active", btn.dataset.tabTarget === tabId);
+      var isActive = btn.dataset.tabTarget === tabId;
+      btn.classList.toggle("active", isActive);
+      if (btn.hasAttribute("aria-selected")) {
+        btn.setAttribute("aria-selected", isActive ? "true" : "false");
+      }
     });
     document.querySelectorAll(".tab-panel[data-tab-panel]").forEach(function (panel) {
       panel.classList.toggle("active", panel.dataset.tabPanel === tabId);
@@ -36,6 +43,20 @@
       var hay = (row.dataset.filterText || row.textContent || "").toLowerCase();
       row.style.display = !q || hay.indexOf(q) !== -1 ? "" : "none";
     });
+    document.querySelectorAll("[data-filter-container]").forEach(function (container) {
+      var emptyEl = container.querySelector("[data-filter-empty]");
+      if (!emptyEl) return;
+      var rows = container.querySelectorAll("[data-filter-text]");
+      if (!q || rows.length === 0) {
+        emptyEl.style.display = "none";
+        return;
+      }
+      var anyVisible = false;
+      rows.forEach(function (r) {
+        if (r.style.display !== "none") anyVisible = true;
+      });
+      emptyEl.style.display = anyVisible ? "none" : "block";
+    });
   }
 
   function highlightSelectedNode() {
@@ -44,9 +65,12 @@
     });
   }
 
-  function inspectNode(nodeId) {
+  function inspectNode(nodeId, switchToTopology) {
     if (!nodeId) return;
     state.selectedNodeId = nodeId;
+    if (switchToTopology && state.activeTab !== "topology") {
+      setActiveTab("topology");
+    }
     highlightSelectedNode();
 
     var drawer = document.querySelector(".inspector-drawer");
@@ -83,7 +107,7 @@
 
     var nodeEl = e.target.closest("[data-node-inspect]");
     if (nodeEl) {
-      inspectNode(nodeEl.dataset.nodeInspect);
+      inspectNode(nodeEl.dataset.nodeInspect, true);
       return;
     }
 
@@ -101,6 +125,15 @@
     }
   });
 
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    var nodeEl = e.target.closest("[data-node-inspect]");
+    if (nodeEl) {
+      e.preventDefault();
+      inspectNode(nodeEl.dataset.nodeInspect, true);
+    }
+  });
+
   document.addEventListener("input", function (e) {
     var input = e.target.closest("[data-filter-input]");
     if (input) {
@@ -109,9 +142,18 @@
     }
   });
 
-  document.addEventListener("htmx:afterSwap", function () {
+  document.addEventListener("htmx:afterSwap", function (e) {
     setActiveTab(state.activeTab);
-    highlightSelectedNode();
+    if (
+      state.selectedNodeId &&
+      e.detail &&
+      e.detail.target &&
+      e.detail.target.id === "topology-panel"
+    ) {
+      inspectNode(state.selectedNodeId, false);
+    } else {
+      highlightSelectedNode();
+    }
     var filterInput = document.querySelector("[data-filter-input]");
     if (filterInput && filterInput.value !== state.filterText) {
       filterInput.value = state.filterText;
