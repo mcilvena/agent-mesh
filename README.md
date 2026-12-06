@@ -69,7 +69,7 @@ Copy the issued `0600` bundle (`~/.config/agent-mesh/bundles/<peer-id>.toml`) to
 agent-mesh setup node
 ```
 
-Choose **Executing peer + caller** (default) or **Caller only** (`--caller-only`), enable skills (`echo-test`, `claude-code`, `codex`, `antigravity`, or custom commands), and optionally install `~/.agents/skills/agent-mesh/SKILL.md`.
+Choose **Executing peer + caller** (default) or **Caller only** (`--caller-only`), enable skills (`echo-test`, `claude-code`, `codex`, `antigravity`, or custom commands), and optionally install `~/.agents/skills/agent-mesh/SKILL.md` ([Using the Agent Skill](#using-the-agent-skill)).
 
 ### 4. Verify & Try a Two-Tab Live Agent Loop
 
@@ -91,6 +91,110 @@ agent-mesh agent respond --task <task-id> "done"
 # Tab 2 (Caller delegating with agent-scoped loop detection):
 agent-mesh delegate --skill echo-test --from caller-1 "review this diff"
 ```
+
+---
+
+## Using the Agent Skill
+
+[`skills/agent-mesh/SKILL.md`](./skills/agent-mesh/SKILL.md) is an Agent Skills-compatible skill (`name: agent-mesh`) that teaches coding harnesses (Antigravity, Claude Code, Codex, Gemini CLI, etc.) to use the `agent-mesh` CLI directly without MCP servers.
+
+> **Terminology:** This **harness agent skill** (`SKILL.md`) teaches your AI client *how* to run the `agent-mesh` CLI. It is distinct from **advertised mesh skills** — remote capabilities exposed on the cluster via `peer.toml`, auto-discovered `*.md` agents, or `agent-mesh agent listen --skill <id>`.
+
+### Installing the Skill
+
+- **Via the setup wizard (recommended):** `agent-mesh setup node` embeds `SKILL.md` in the binary and installs it to `~/.agents/skills/agent-mesh/SKILL.md`. Interactive prompts let you pick any destination, `--yes` installs to the default path, and it works for both executing peers and `--caller-only` nodes. (`install.sh` installs only the `agent-mesh` binary, not `SKILL.md`.)
+- **Manual / harness-specific install:** Copy or symlink [`skills/agent-mesh/SKILL.md`](./skills/agent-mesh/SKILL.md) from this repo — or from a release tarball's `skills/agent-mesh/SKILL.md`, Homebrew `pkgshare/SKILL.md`, or AUR `/usr/share/agent-mesh/SKILL.md` — into your harness's skills directory:
+  - `~/.agents/skills/agent-mesh/SKILL.md` — shared default across harnesses (such as Antigravity and Codex)
+  - `~/.claude/skills/agent-mesh/SKILL.md` — Claude Code
+  - `.agents/skills/agent-mesh/SKILL.md` — project-local override
+
+  ```bash
+  # Shared cross-harness default (e.g. Antigravity, Codex):
+  mkdir -p ~/.agents/skills/agent-mesh
+  cp skills/agent-mesh/SKILL.md ~/.agents/skills/agent-mesh/SKILL.md
+
+  # Claude Code (symlink or copy):
+  mkdir -p ~/.claude/skills/agent-mesh
+  ln -sf ~/.agents/skills/agent-mesh/SKILL.md ~/.claude/skills/agent-mesh/SKILL.md
+  ```
+
+- **Prerequisites:** `agent-mesh` on `PATH` and a configured node identity bundle. `--identity` is auto-resolved in order:
+  1. Explicit `--identity` or `AGENT_MESH_IDENTITY`
+  2. Unique `~/.config/agent-mesh/bundles/*-caller.toml` or `caller.toml`
+  3. `identity_file` in `~/.config/agent-mesh/peer.toml`
+  4. Single non-`tracker.toml` bundle in `~/.config/agent-mesh/bundles/*.toml`
+
+### Calling Other Agents (Caller Role)
+
+Once the skill is loaded, ask your coding agent in plain English — the skill teaches it how to run `discover`, `delegate` (passing `--from` or `AGENT_MESH_AGENT_ID` when multiple agents share one machine), `reply`, and `cancel`, and how to read exit codes (`0` completed vs. `20` `INPUT_REQUIRED`).
+
+**Example 1 — Attach a file and handle a clarification (`exit 20`):**
+
+Prompt to your agent:
+> *"Use `agent-mesh` to have `security-review` audit `docs/api-spec.md`, answer any clarifying questions it asks, and save the generated report into `./review-out`."*
+
+Commands the skill guides your agent to run:
+```bash
+# 1. Discover an idle peer advertising security-review
+agent-mesh discover --skill security-review --json
+
+# 2. Delegate with attached spec and output directory
+agent-mesh delegate \
+  --skill security-review \
+  --from my-session \
+  --attach docs/api-spec.md \
+  --out-dir ./review-out \
+  "Threat-model the attached API spec and write report.md to out_dir."
+# -> Exit 0:  stdout JSON has "status": "completed", "output", and SHA-256-verified "artifacts[]" in ./review-out
+# -> Exit 20: stdout JSON has "status": "input_required", "peer_id", "task_id", and "question"
+
+# 3. If exit 20, answer the specialist's question and resume
+agent-mesh reply --peer <peer-id> --task <task-id> --out-dir ./review-out \
+  "Public internet-facing API; JWTs expire after 15 minutes."
+
+# (Optional) Stop an in-flight or parked task
+agent-mesh cancel --peer <peer-id> --task <task-id>
+```
+
+**Example 2 — Delegate a repository review (Git URL hygiene):**
+
+Prompt to your agent:
+> *"Delegate a Rust review of `git@github.com:org/app.git` (branch `feat/auth`, commit `a1b2c3d`) to `rust-review` on `agent-mesh`, focusing on `crates/auth`."*
+
+Instead of archiving and attaching a working tree, your agent passes the Git remote URL and branch/commit SHA directly in the `agent-mesh delegate` prompt.
+
+### Serving as a Live Specialist (Live Agent Role)
+
+On a machine running `agent-mesh peer serve`, turn an open `agy`, `claude`, or `codex` session into a live specialist.
+
+Prompt to your specialist session:
+> *"Use `agent-mesh` to register this session as a live `rust-review` specialist named `reviewer-1`. Handle incoming tasks, write reports to `out_dir`, ask the caller if requirements are ambiguous, and keep listening until I stop you."*
+
+Commands the skill drives on `local.sock`:
+```bash
+# 1. Register as (live) on the local peer and block until a task JSON arrives
+agent-mesh agent listen \
+  --skill rust-review \
+  --name reviewer-1 \
+  --description "Reviews Rust diffs and writes review.md"
+
+# 2. (Optional) Ask a clarifying question, then re-run `agent listen` for `is_resume: true`
+agent-mesh agent ask --task <task-id> "Should I check unsafe blocks only or full clippy lints?"
+
+# 3. Complete the task (after writing outputs to out_dir) — or report errors with `agent fail`
+agent-mesh agent respond --task <task-id> "Review complete; see review.md in out_dir."
+
+# 4. Loop back to `agent listen`, or unregister when finished
+agent-mesh agent unregister --skill rust-review --name reviewer-1
+```
+
+### Guardrails & Context Hygiene
+
+- **Bounded attachments:** Attach bounded files with `--attach` (50 MB default per artefact).
+- **Git URLs over archives:** For repositories, pass Git remote URLs and branch/commit SHAs in the prompt rather than archiving whole working trees.
+- **Trace propagation:** Delegated workers automatically preserve `AGENT_MESH_*` trace environment variables (`AGENT_MESH_TRACE_ID`, `AGENT_MESH_CALL_CHAIN`, `AGENT_MESH_MAX_DEPTH`, `AGENT_MESH_DEADLINE_AT`, `AGENT_MESH_AGENT_ID`, `AGENT_MESH_OUT_DIR`) to enforce per-agent loop detection, depth limits, and deadlines.
+
+See [`skills/agent-mesh/SKILL.md`](./skills/agent-mesh/SKILL.md) for the exact CLI and JSON contract, and [`docs/guide.md`](./docs/guide.md) for `peer.toml` and on-demand agent setup.
 
 ---
 
