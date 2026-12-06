@@ -24,12 +24,32 @@ Agent Mesh is designed for **enterprise agentic engineering environments** (as w
 
 ### 1. Install
 
-Requires Rust (`cargo`). From the repository root:
+**Quick install (Linux & macOS):**
 
 ```bash
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/mcilvena/agent-mesh/releases/latest/download/install.sh | sh
+```
+
+**Other installation methods:**
+
+```bash
+# mise
+mise use github:mcilvena/agent-mesh
+
+# Homebrew (once the mcilvena/homebrew-tap is enabled)
+brew install mcilvena/tap/agent-mesh
+
+# From source (requires Rust / cargo, from the repository root)
 cargo install --path crates/agent-mesh
+```
+
+Verify the install:
+
+```bash
 agent-mesh --help
 ```
+
+See [Releasing & Packaging](./docs/releasing.md) for download verification (SHA-256 & Sigstore provenance), installer environment variables (`AGENT_MESH_VERSION`, `AGENT_MESH_INSTALL_DIR`), and package manager setup.
 
 ### 2. Set Up the Hub
 
@@ -82,6 +102,7 @@ agent-mesh delegate --skill echo-test --from caller-1 "review this diff"
 | [Wire Protocol v1](./docs/protocol-ws-v1.md) | Normative Control WS, Discovery HTTPS, `ws-v1` frames, and artefact transfer contracts. |
 | [Architecture & ADRs](./ARCHITECTURE.md) | System topology, invariants, domain model, threat boundaries, and design decisions. |
 | [Harness Skill (`SKILL.md`)](./skills/agent-mesh/SKILL.md) | The 4-command CLI contract, exit codes (`0` / `20`), live listener loop, and `AGENT_MESH_*` trace propagation. |
+| [Releasing & Packaging](./docs/releasing.md) | Cutting releases, prebuilt binary targets, SHA-256 & Sigstore verification, and Homebrew/AUR/crates.io setup. |
 | [Security](./SECURITY.md) | Vulnerability reporting, threat model, and offline CA key handling. |
 | [Contributing](./CONTRIBUTING.md) | Development workflow, testing, and PR guidelines. |
 | [License](./LICENSE) | Apache-2.0 License. |

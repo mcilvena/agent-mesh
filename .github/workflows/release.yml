@@ -1,0 +1,528 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to publish (e.g. v0.1.0). Leave empty for a dry-run build using Cargo.toml version.'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  prepare:
+    name: Validate version & tag
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+      publish: ${{ steps.meta.outputs.publish }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve version and validate tag
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+
+          CARGO_VERSION="$(python3 - <<'PY'
+          import tomllib
+
+          with open("Cargo.toml", "rb") as f:
+              root = tomllib.load(f)
+          with open("crates/agent-mesh/Cargo.toml", "rb") as f:
+              pkg = tomllib.load(f)
+
+          pkg_ver = pkg["package"]["version"]
+          if isinstance(pkg_ver, dict) and pkg_ver.get("workspace"):
+              version = root["workspace"]["package"]["version"]
+          else:
+              version = pkg_ver
+
+          print(version)
+          PY
+          )"
+
+          if [ -z "${CARGO_VERSION}" ]; then
+            echo "::error::Failed to resolve agent-mesh version from Cargo.toml."
+            exit 1
+          fi
+
+          EXPECTED_TAG="v${CARGO_VERSION}"
+
+          if [ "${EVENT_NAME}" = "push" ]; then
+            TAG="${REF_NAME}"
+            if [ "${TAG}" != "${EXPECTED_TAG}" ]; then
+              echo "::error::Tag '${TAG}' does not match Cargo.toml version '${CARGO_VERSION}' (expected '${EXPECTED_TAG}')."
+              exit 1
+            fi
+            PUBLISH="true"
+          elif [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
+            if [ -n "${INPUT_TAG}" ]; then
+              TAG="${INPUT_TAG}"
+              if [ "${TAG}" != "${EXPECTED_TAG}" ]; then
+                echo "::error::Input tag '${TAG}' does not match Cargo.toml version '${CARGO_VERSION}' (expected '${EXPECTED_TAG}')."
+                exit 1
+              fi
+              PUBLISH="true"
+            else
+              TAG="${EXPECTED_TAG}"
+              PUBLISH="false"
+              echo "::notice::workflow_dispatch triggered without a tag input; running dry-run build for ${TAG} without publishing a GitHub Release."
+            fi
+          else
+            echo "::error::Unsupported event '${EVENT_NAME}'."
+            exit 1
+          fi
+
+          case "${TAG}" in
+            *-*) PRERELEASE="true" ;;
+            *)   PRERELEASE="false" ;;
+          esac
+
+          echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
+          echo "version=${CARGO_VERSION}" >> "${GITHUB_OUTPUT}"
+          echo "publish=${PUBLISH}" >> "${GITHUB_OUTPUT}"
+          echo "prerelease=${PRERELEASE}" >> "${GITHUB_OUTPUT}"
+
+          echo "Resolved release metadata: tag=${TAG}, version=${CARGO_VERSION}, publish=${PUBLISH}, prerelease=${PRERELEASE}"
+
+  build:
+    name: Build (${{ matrix.target }})
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+            os: macos-latest
+            native_run: true
+          - target: x86_64-apple-darwin
+            os: macos-latest
+            native_run: false
+          - target: x86_64-unknown-linux-musl
+            os: ubuntu-24.04
+            native_run: true
+          - target: aarch64-unknown-linux-musl
+            os: ubuntu-24.04-arm
+            native_run: true
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release-${{ matrix.target }}
+
+      - name: Install musl toolchain
+        if: endsWith(matrix.target, '-linux-musl')
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends musl-tools
+
+      - name: Build release binary
+        env:
+          TARGET: ${{ matrix.target }}
+          CARGO_PROFILE_RELEASE_LTO: thin
+          CARGO_PROFILE_RELEASE_STRIP: symbols
+        run: |
+          set -euo pipefail
+          case "${TARGET}" in
+            x86_64-unknown-linux-musl)
+              export CC_x86_64_unknown_linux_musl=musl-gcc
+              export CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER=musl-gcc
+              export RUSTFLAGS="-C target-feature=+crt-static"
+              ;;
+            aarch64-unknown-linux-musl)
+              export CC_aarch64_unknown_linux_musl=musl-gcc
+              export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=musl-gcc
+              export RUSTFLAGS="-C target-feature=+crt-static"
+              ;;
+            *-apple-darwin)
+              export MACOSX_DEPLOYMENT_TARGET="11.0"
+              ;;
+          esac
+
+          cargo build --release --locked --package agent-mesh --target "${TARGET}"
+
+      - name: Verify built binary
+        env:
+          TARGET: ${{ matrix.target }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          NATIVE_RUN: ${{ matrix.native_run }}
+        run: |
+          set -euo pipefail
+          BIN_PATH="target/${TARGET}/release/agent-mesh"
+          test -x "${BIN_PATH}"
+          file "${BIN_PATH}"
+
+          case "${TARGET}" in
+            *-linux-musl)
+              if readelf -d "${BIN_PATH}" 2>/dev/null | grep -q '(NEEDED)'; then
+                echo "::error::Expected static musl binary with no dynamic dependencies."
+                readelf -d "${BIN_PATH}" | grep '(NEEDED)'
+                exit 1
+              fi
+              ;;
+            *-apple-darwin)
+              otool -L "${BIN_PATH}"
+              if otool -L "${BIN_PATH}" | grep -qiE 'openssl|libssl|libcrypto'; then
+                echo "::error::Unexpected OpenSSL linkage found in macOS binary."
+                exit 1
+              fi
+              if [ "${TARGET}" = "x86_64-apple-darwin" ]; then
+                file "${BIN_PATH}" | grep -q 'x86_64'
+              fi
+              ;;
+          esac
+
+          if [ "${NATIVE_RUN}" = "true" ]; then
+            ACTUAL_VERSION="$("${BIN_PATH}" --version)"
+            echo "Binary --version output: ${ACTUAL_VERSION}"
+            case "${ACTUAL_VERSION}" in
+              *"${VERSION}"*) ;;
+              *)
+                echo "::error::Expected version '${VERSION}' in '${ACTUAL_VERSION}'."
+                exit 1
+                ;;
+            esac
+          fi
+
+      - name: Package release archive & SHA-256
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          ARCHIVE="agent-mesh-${TARGET}.tar.gz"
+          STAGE="dist-stage"
+
+          rm -rf "${STAGE}" dist
+          mkdir -p "${STAGE}/skills/agent-mesh" dist
+
+          cp "target/${TARGET}/release/agent-mesh" "${STAGE}/agent-mesh"
+          chmod 755 "${STAGE}/agent-mesh"
+          cp LICENSE README.md "${STAGE}/"
+          cp skills/agent-mesh/SKILL.md "${STAGE}/skills/agent-mesh/SKILL.md"
+
+          tar -C "${STAGE}" -czf "dist/${ARCHIVE}" \
+            agent-mesh \
+            LICENSE \
+            README.md \
+            skills/agent-mesh/SKILL.md
+
+          (
+            cd dist
+            if command -v sha256sum >/dev/null 2>&1; then
+              sha256sum "${ARCHIVE}" > "${ARCHIVE}.sha256"
+            else
+              shasum -a 256 "${ARCHIVE}" > "${ARCHIVE}.sha256"
+            fi
+            cat "${ARCHIVE}.sha256"
+          )
+
+      - name: Upload target artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: [prepare, build]
+    if: needs.prepare.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    outputs:
+      sha256_darwin_arm64: ${{ steps.checksums.outputs.sha256_darwin_arm64 }}
+      sha256_darwin_x64: ${{ steps.checksums.outputs.sha256_darwin_x64 }}
+      sha256_linux_x64: ${{ steps.checksums.outputs.sha256_linux_x64 }}
+      sha256_linux_arm64: ${{ steps.checksums.outputs.sha256_linux_arm64 }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download target artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: dist-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: Assemble SHA256SUMS.txt & install.sh
+        id: checksums
+        run: |
+          set -euo pipefail
+          cp scripts/install.sh release-assets/install.sh
+          chmod 755 release-assets/install.sh
+
+          (
+            cd release-assets
+            LC_ALL=C sha256sum \
+              agent-mesh-aarch64-apple-darwin.tar.gz \
+              agent-mesh-x86_64-apple-darwin.tar.gz \
+              agent-mesh-x86_64-unknown-linux-musl.tar.gz \
+              agent-mesh-aarch64-unknown-linux-musl.tar.gz \
+              install.sh > SHA256SUMS.txt
+
+            sha256sum -c SHA256SUMS.txt
+            for f in agent-mesh-*.tar.gz.sha256; do
+              sha256sum -c "${f}"
+            done
+            cat SHA256SUMS.txt
+          )
+
+          SHA_DARWIN_ARM64="$(awk '{print $1}' release-assets/agent-mesh-aarch64-apple-darwin.tar.gz.sha256)"
+          SHA_DARWIN_X64="$(awk '{print $1}' release-assets/agent-mesh-x86_64-apple-darwin.tar.gz.sha256)"
+          SHA_LINUX_X64="$(awk '{print $1}' release-assets/agent-mesh-x86_64-unknown-linux-musl.tar.gz.sha256)"
+          SHA_LINUX_ARM64="$(awk '{print $1}' release-assets/agent-mesh-aarch64-unknown-linux-musl.tar.gz.sha256)"
+
+          for h in "${SHA_DARWIN_ARM64}" "${SHA_DARWIN_X64}" "${SHA_LINUX_X64}" "${SHA_LINUX_ARM64}"; do
+            if [ "${#h}" -ne 64 ]; then
+              echo "::error::Invalid SHA-256 digest: '${h}'"
+              exit 1
+            fi
+          done
+
+          echo "sha256_darwin_arm64=${SHA_DARWIN_ARM64}" >> "${GITHUB_OUTPUT}"
+          echo "sha256_darwin_x64=${SHA_DARWIN_X64}" >> "${GITHUB_OUTPUT}"
+          echo "sha256_linux_x64=${SHA_LINUX_X64}" >> "${GITHUB_OUTPUT}"
+          echo "sha256_linux_arm64=${SHA_LINUX_ARM64}" >> "${GITHUB_OUTPUT}"
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: release-assets/agent-mesh-*.tar.gz
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          name: ${{ needs.prepare.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: true
+          prerelease: ${{ needs.prepare.outputs.prerelease == 'true' }}
+          files: |
+            release-assets/agent-mesh-*.tar.gz
+            release-assets/agent-mesh-*.tar.gz.sha256
+            release-assets/SHA256SUMS.txt
+            release-assets/install.sh
+
+  publish-homebrew:
+    name: Publish Homebrew formula
+    needs: [prepare, release]
+    if: needs.prepare.outputs.publish == 'true' && needs.prepare.outputs.prerelease == 'false'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Check Homebrew tap token
+        id: check
+        env:
+          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          if [ -z "${HOMEBREW_TAP_TOKEN}" ]; then
+            echo "::notice::HOMEBREW_TAP_TOKEN secret is not configured; skipping Homebrew tap update."
+            echo "enabled=false" >> "${GITHUB_OUTPUT}"
+          else
+            echo "enabled=true" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Update mcilvena/homebrew-tap
+        if: steps.check.outputs.enabled == 'true'
+        env:
+          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          SHA256_DARWIN_ARM64: ${{ needs.release.outputs.sha256_darwin_arm64 }}
+          SHA256_DARWIN_X64: ${{ needs.release.outputs.sha256_darwin_x64 }}
+          SHA256_LINUX_X64: ${{ needs.release.outputs.sha256_linux_x64 }}
+          SHA256_LINUX_ARM64: ${{ needs.release.outputs.sha256_linux_arm64 }}
+        run: |
+          set -euo pipefail
+          AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "${HOMEBREW_TAP_TOKEN}" | base64 -w0)"
+
+          git -c "http.https://github.com/.extraheader=${AUTH_HEADER}" \
+            clone --branch main --single-branch \
+            https://github.com/mcilvena/homebrew-tap.git homebrew-tap
+
+          cd homebrew-tap
+          mkdir -p Formula
+
+          cat > Formula/agent-mesh.rb <<EOF
+          class AgentMesh < Formula
+            desc "Zero-DB mTLS peer-to-peer mesh for AI coding agents"
+            homepage "https://github.com/mcilvena/agent-mesh"
+            version "${VERSION}"
+            license "Apache-2.0"
+
+            on_macos do
+              on_arm do
+                url "https://github.com/mcilvena/agent-mesh/releases/download/${TAG}/agent-mesh-aarch64-apple-darwin.tar.gz"
+                sha256 "${SHA256_DARWIN_ARM64}"
+              end
+              on_intel do
+                url "https://github.com/mcilvena/agent-mesh/releases/download/${TAG}/agent-mesh-x86_64-apple-darwin.tar.gz"
+                sha256 "${SHA256_DARWIN_X64}"
+              end
+            end
+
+            on_linux do
+              on_arm do
+                url "https://github.com/mcilvena/agent-mesh/releases/download/${TAG}/agent-mesh-aarch64-unknown-linux-musl.tar.gz"
+                sha256 "${SHA256_LINUX_ARM64}"
+              end
+              on_intel do
+                url "https://github.com/mcilvena/agent-mesh/releases/download/${TAG}/agent-mesh-x86_64-unknown-linux-musl.tar.gz"
+                sha256 "${SHA256_LINUX_X64}"
+              end
+            end
+
+            def install
+              bin.install "agent-mesh"
+              pkgshare.install "skills/agent-mesh/SKILL.md" if File.exist?("skills/agent-mesh/SKILL.md")
+            end
+
+            test do
+              assert_match version.to_s, shell_output("#{bin}/agent-mesh --version")
+            end
+          end
+          EOF
+
+          if command -v ruby >/dev/null 2>&1; then
+            ruby -c Formula/agent-mesh.rb
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Formula/agent-mesh.rb
+
+          if git diff --cached --quiet; then
+            echo "::notice::Formula/agent-mesh.rb is already up to date for ${TAG}."
+          else
+            git commit -m "agent-mesh ${VERSION}"
+            git -c "http.https://github.com/.extraheader=${AUTH_HEADER}" push origin main
+          fi
+
+  publish-aur:
+    name: Publish AUR package (agent-mesh-bin)
+    needs: [prepare, release]
+    if: needs.prepare.outputs.publish == 'true' && needs.prepare.outputs.prerelease == 'false'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Check AUR SSH key
+        id: check
+        env:
+          AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+        run: |
+          if [ -z "${AUR_SSH_PRIVATE_KEY}" ]; then
+            echo "::notice::AUR_SSH_PRIVATE_KEY secret is not configured; skipping AUR publish."
+            echo "enabled=false" >> "${GITHUB_OUTPUT}"
+          else
+            echo "enabled=true" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Update agent-mesh-bin on AUR
+        if: steps.check.outputs.enabled == 'true'
+        env:
+          AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+          AUR_USER_NAME: ${{ vars.AUR_USER_NAME || secrets.AUR_USER_NAME || 'mcilvena' }}
+          AUR_USER_EMAIL: ${{ vars.AUR_USER_EMAIL || secrets.AUR_USER_EMAIL || '41898282+github-actions[bot]@users.noreply.github.com' }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          SHA256_LINUX_X64: ${{ needs.release.outputs.sha256_linux_x64 }}
+          SHA256_LINUX_ARM64: ${{ needs.release.outputs.sha256_linux_arm64 }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          (
+            umask 077
+            printf '%s\n' "${AUR_SSH_PRIVATE_KEY}" > ~/.ssh/aur
+          )
+          ssh-keyscan -t ed25519,rsa aur.archlinux.org >> ~/.ssh/known_hosts
+
+          export GIT_SSH_COMMAND="ssh -i ${HOME}/.ssh/aur -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+
+          git clone ssh://aur@aur.archlinux.org/agent-mesh-bin.git aur-repo
+          cd aur-repo
+
+          cat > PKGBUILD <<EOF
+          # Maintainer: ${AUR_USER_NAME} <${AUR_USER_EMAIL}>
+          pkgname=agent-mesh-bin
+          pkgver=${VERSION}
+          pkgrel=1
+          pkgdesc="Zero-DB mTLS peer-to-peer mesh for AI coding agents"
+          arch=('x86_64' 'aarch64')
+          url="https://github.com/mcilvena/agent-mesh"
+          license=('Apache-2.0')
+          provides=('agent-mesh')
+          conflicts=('agent-mesh')
+          options=('!strip')
+          source_x86_64=("agent-mesh-\${pkgver}-x86_64.tar.gz::https://github.com/mcilvena/agent-mesh/releases/download/v\${pkgver}/agent-mesh-x86_64-unknown-linux-musl.tar.gz")
+          source_aarch64=("agent-mesh-\${pkgver}-aarch64.tar.gz::https://github.com/mcilvena/agent-mesh/releases/download/v\${pkgver}/agent-mesh-aarch64-unknown-linux-musl.tar.gz")
+          sha256sums_x86_64=('${SHA256_LINUX_X64}')
+          sha256sums_aarch64=('${SHA256_LINUX_ARM64}')
+
+          package() {
+            install -Dm755 "\${srcdir}/agent-mesh" "\${pkgdir}/usr/bin/agent-mesh"
+            install -Dm644 "\${srcdir}/LICENSE" "\${pkgdir}/usr/share/licenses/\${pkgname}/LICENSE"
+            install -Dm644 "\${srcdir}/README.md" "\${pkgdir}/usr/share/doc/\${pkgname}/README.md"
+            install -Dm644 "\${srcdir}/skills/agent-mesh/SKILL.md" "\${pkgdir}/usr/share/agent-mesh/SKILL.md"
+          }
+          EOF
+
+          bash -n PKGBUILD
+
+          cat > .SRCINFO <<EOF
+          pkgbase = agent-mesh-bin
+          	pkgdesc = Zero-DB mTLS peer-to-peer mesh for AI coding agents
+          	pkgver = ${VERSION}
+          	pkgrel = 1
+          	url = https://github.com/mcilvena/agent-mesh
+          	arch = x86_64
+          	arch = aarch64
+          	license = Apache-2.0
+          	provides = agent-mesh
+          	conflicts = agent-mesh
+          	options = !strip
+          	source_x86_64 = agent-mesh-${VERSION}-x86_64.tar.gz::https://github.com/mcilvena/agent-mesh/releases/download/${TAG}/agent-mesh-x86_64-unknown-linux-musl.tar.gz
+          	sha256sums_x86_64 = ${SHA256_LINUX_X64}
+          	source_aarch64 = agent-mesh-${VERSION}-aarch64.tar.gz::https://github.com/mcilvena/agent-mesh/releases/download/${TAG}/agent-mesh-aarch64-unknown-linux-musl.tar.gz
+          	sha256sums_aarch64 = ${SHA256_LINUX_ARM64}
+
+          pkgname = agent-mesh-bin
+          EOF
+
+          git config user.name "${AUR_USER_NAME}"
+          git config user.email "${AUR_USER_EMAIL}"
+          git add PKGBUILD .SRCINFO
+
+          if git diff --cached --quiet; then
+            echo "::notice::AUR package agent-mesh-bin is already up to date for ${TAG}."
+          else
+            git commit -m "Update agent-mesh-bin to ${VERSION}"
+            git push origin HEAD:master
+          fi
