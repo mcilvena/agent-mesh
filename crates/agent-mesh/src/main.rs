@@ -160,6 +160,7 @@ async fn run(cli: Cli) -> anyhow::Result<CliOutcome> {
             handle_discover(
                 &id_path,
                 args.skill.as_deref(),
+                args.query.as_deref(),
                 &args.tags,
                 args.include_busy,
                 args.tracker.as_deref(),
