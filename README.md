@@ -126,17 +126,19 @@ agent-mesh delegate --skill echo-test --from caller-1 "review this diff"
 
 ### Calling Other Agents (Caller Role)
 
-Once the skill is loaded, ask your coding agent in plain English — the skill teaches it how to run `discover`, `delegate` (passing `--from` or `AGENT_MESH_AGENT_ID` when multiple agents share one machine), `reply`, and `cancel`, and how to read exit codes (`0` completed vs. `20` `INPUT_REQUIRED`).
+Once the skill is loaded, ask your coding agent in plain English — the skill teaches it how to discover specialists by intent (listing all peers and matching on `description`, or filtering locally with `--query`), `delegate` (passing `--from` or `AGENT_MESH_AGENT_ID` when multiple agents share one machine), `reply`, and `cancel`, and how to read exit codes (`0` completed vs. `20` `INPUT_REQUIRED`).
 
-**Example 1 — Attach a file and handle a clarification (`exit 20`):**
+**Example 1 — Discover by intent, attach a file, and handle a clarification (`exit 20`):**
 
 Prompt to your agent:
-> *"Use `agent-mesh` to have `security-review` audit `docs/api-spec.md`, answer any clarifying questions it asks, and save the generated report into `./review-out`."*
+> *"Use `agent-mesh` to find someone who can audit `docs/api-spec.md` for security issues, answer any clarifying questions it asks, and save the generated report into `./review-out`."*
 
 Commands the skill guides your agent to run:
 ```bash
-# 1. Discover an idle peer advertising security-review
-agent-mesh discover --skill security-review --json
+# 1. Discover specialists (omit --skill to inspect all descriptions, or filter locally with --query)
+agent-mesh discover --json
+# (or: agent-mesh discover --query "security audit threat model" --json)
+# -> Pick the matching skill_id (e.g. security-review) from skills[].description
 
 # 2. Delegate with attached spec and output directory
 agent-mesh delegate \

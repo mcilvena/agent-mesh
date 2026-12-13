@@ -15,9 +15,12 @@ Use `agent-mesh` to discover specialist agents on your LAN/Tailscale/WireGuard c
 
 ### 1. Discover live peers
 ```bash
-agent-mesh discover --skill <skill-id> [--tag k=v ...] [--json]
+agent-mesh discover [--skill <skill-id>] [--query "<text>"] [--tag k=v ...] [--json]
 ```
 Returns ranked live peers (`idle` first, then most spare concurrency slots). Skills marked `(live)` are currently waiting in an active session; others are spawned on demand.
+
+- **Natural-language / intent-based discovery:** When the user asks for a capability without naming an exact skill ID (e.g., *"I need to design a UI component"*), run `agent-mesh discover --json` (omitting `--skill`) to inspect all available peers and their `skills[].description`, pick the best `skill_id` yourself, and pass it to `delegate`.
+- **Client-side filtering on larger clusters:** Pass `--query "<text>"` (or `-q`) to filter and rank peers locally by keyword/phrase match against `skill_id`, `description`, and `tags` (query text is never sent to the tracker).
 
 ### 2. Delegate a task
 ```bash
@@ -57,7 +60,7 @@ agent-mesh agent listen \
   --name <agent-name> \
   --description "<what this agent handles>"
 ```
-- Registers `<skill-id>` as `(live)` on the local peer → advertised immediately on the tracker.
+- Registers `<skill-id>` as `(live)` on the local peer → advertised immediately on the tracker. Write a clear `--description` — callers use it for natural-language discovery.
 - Blocks until a task arrives, prints task JSON to stdout, and exits `0`:
   ```json
   {
