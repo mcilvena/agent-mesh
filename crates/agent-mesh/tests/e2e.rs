@@ -235,6 +235,7 @@ async fn full_walking_skeleton_e2e() {
         let out = handle_discover(
             &caller_bundle_path,
             Some("test-skill"),
+            None,
             &[],
             false,
             Some(&tracker_url),
