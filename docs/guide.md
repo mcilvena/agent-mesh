@@ -255,7 +255,7 @@ Supported `[skills.driver]` `type` variants:
 
 | Command | Description |
 | --- | --- |
-| `agent-mesh discover [--identity <bundle.toml>] [--skill <id>] [--tag k=v]... [--include-busy] [--tracker <url>] [--json]` | Query the tracker for ranked live peers (`idle` first, then most spare slots). |
+| `agent-mesh discover [--identity <bundle.toml>] [--skill <id>] [--query <text>] [--tag k=v]... [--include-busy] [--tracker <url>] [--json]` | Query the tracker for ranked live peers (`idle` first, then most spare slots). Omit `--skill` to list all specialists and descriptions; `--query` (`-q`) filters and ranks locally on the client without sending query text to the tracker. |
 | `agent-mesh delegate [--identity <bundle.toml>] --skill <id> [--from <agent>] [--peer <id>] [--attach <path>]... [--timeout 10m] [--out-dir <dir>] [--tracker <url>] "<prompt>"` | Delegate a task over direct mTLS `ws-v1`; exits `0` on completion, `20` on `INPUT_REQUIRED`. |
 | `agent-mesh reply [--identity <bundle.toml>] --peer <id> --task <uuid> [--endpoint <url>] [--attach <path>]... [--out-dir <dir>] [--tracker <url>] "<answer>"` | Resume a parked `INPUT_REQUIRED` task with a follow-up answer and optional files. |
 | `agent-mesh cancel [--identity <bundle.toml>] --peer <id> --task <uuid> [--endpoint <url>] [--tracker <url>] [--reason <text>]` | Cancel an in-flight or parked remote task and terminate its subprocess. |

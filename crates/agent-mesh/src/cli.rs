@@ -257,6 +257,9 @@ pub struct DiscoverArgs {
     /// Filter peers by declared skill_id.
     #[arg(long)]
     pub skill: Option<String>,
+    /// Filter and rank peers locally by natural-language / keyword query against skill IDs, descriptions, and tags (never sent to the tracker).
+    #[arg(long, short = 'q')]
+    pub query: Option<String>,
     /// Filter peers by tag (repeatable, e.g. --tag os=linux).
     #[arg(long = "tag")]
     pub tags: Vec<String>,

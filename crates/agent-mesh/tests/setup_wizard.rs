@@ -282,6 +282,7 @@ async fn test_setup_node_executing_peer_and_e2e_boot() {
     let discover_outcome = handle_discover(
         &caller_bundle,
         Some("echo-test"),
+        None,
         &[],
         false,
         Some(&tracker_url),
