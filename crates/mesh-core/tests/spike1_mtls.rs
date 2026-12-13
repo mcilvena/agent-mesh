@@ -2,8 +2,9 @@ use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 
 use chrono::{Duration, Utc};
+use rcgen::string::Ia5String;
 use rcgen::{
-    CertificateParams, ExtendedKeyUsagePurpose, Ia5String, IsCa, KeyPair, KeyUsagePurpose, SanType,
+    CertificateParams, ExtendedKeyUsagePurpose, IsCa, Issuer, KeyPair, KeyUsagePurpose, SanType,
     PKCS_ED25519,
 };
 use rustls::pki_types::ServerName;
@@ -75,8 +76,7 @@ async fn connect_mtls_client(
 
 fn issue_expired_peer_cert(ca: &ClusterCa, hub_id: &str, peer_id: &str) -> IdentityBundle {
     let ca_key = KeyPair::from_pem(&ca.ca_key_pem).unwrap();
-    let ca_params = CertificateParams::from_ca_cert_pem(&ca.ca_pem).unwrap();
-    let ca_cert = ca_params.self_signed(&ca_key).unwrap();
+    let issuer = Issuer::from_ca_cert_pem(&ca.ca_pem, ca_key).unwrap();
 
     let leaf_key = KeyPair::generate_for(&PKCS_ED25519).unwrap();
     let mut params = CertificateParams::default();
@@ -94,7 +94,7 @@ fn issue_expired_peer_cert(ca: &ClusterCa, hub_id: &str, peer_id: &str) -> Ident
     params.not_after =
         time::OffsetDateTime::from_unix_timestamp((now - Duration::hours(24)).timestamp()).unwrap();
 
-    let cert = params.signed_by(&leaf_key, &ca_cert, &ca_key).unwrap();
+    let cert = params.signed_by(&leaf_key, &issuer).unwrap();
     IdentityBundle {
         hub_id: hub_id.to_string(),
         role: CertRole::Peer,

@@ -6,9 +6,10 @@ use chrono::{DateTime, Duration, Utc};
 use ed25519_dalek::pkcs8::DecodePrivateKey;
 use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
 use rand::RngCore;
+use rcgen::string::Ia5String;
 use rcgen::{
-    BasicConstraints, CertificateParams, DistinguishedName, DnType, ExtendedKeyUsagePurpose,
-    Ia5String, IsCa, KeyPair, KeyUsagePurpose, SanType, SerialNumber, PKCS_ED25519,
+    BasicConstraints, CertificateParams, DistinguishedName, DnType, ExtendedKeyUsagePurpose, IsCa,
+    Issuer, KeyPair, KeyUsagePurpose, SanType, SerialNumber, PKCS_ED25519,
 };
 use serde::{Deserialize, Serialize};
 use x509_parser::prelude::{FromDer, GeneralName, ParsedExtension, X509Certificate};
@@ -444,11 +445,8 @@ pub fn cert_issue(
 
     let ca_key = KeyPair::from_pem(&ca.ca_key_pem)
         .map_err(|e| MeshError::Pki(format!("invalid CA private key PEM: {e}")))?;
-    let ca_params = CertificateParams::from_ca_cert_pem(&ca.ca_pem)
+    let issuer = Issuer::from_ca_cert_pem(&ca.ca_pem, ca_key)
         .map_err(|e| MeshError::Pki(format!("invalid CA cert PEM: {e}")))?;
-    let ca_cert = ca_params
-        .self_signed(&ca_key)
-        .map_err(|e| MeshError::Pki(format!("failed to reconstruct CA cert: {e}")))?;
 
     let leaf_key = KeyPair::generate_for(&PKCS_ED25519)
         .map_err(|e| MeshError::Pki(format!("failed to generate leaf key: {e}")))?;
@@ -482,7 +480,7 @@ pub fn cert_issue(
     params.serial_number = Some(random_serial());
 
     let cert = params
-        .signed_by(&leaf_key, &ca_cert, &ca_key)
+        .signed_by(&leaf_key, &issuer)
         .map_err(|e| MeshError::Pki(format!("failed to sign leaf cert: {e}")))?;
 
     let cert_pem = cert.pem();
