@@ -182,6 +182,7 @@ pub async fn handle_cluster_status(
 pub async fn handle_discover(
     identity_path: &Path,
     skill: Option<&str>,
+    query: Option<&str>,
     tags: &[String],
     include_busy: bool,
     tracker_flag: Option<&str>,
@@ -197,12 +198,151 @@ pub async fn handle_discover(
     )?;
 
     let peers = query_peers(&client, tracker_url, skill, tags, include_busy).await?;
+    let peers = match query {
+        Some(q) => filter_and_rank_peers_by_query(peers, q),
+        None => peers,
+    };
     let rendered = if json_out {
         serde_json::to_string_pretty(&peers)?
     } else {
         format_peers_human(&peers)
     };
     Ok(CliOutcome::ok(rendered))
+}
+
+const DISCOVER_STOP_WORDS: &[&str] = &[
+    "a",
+    "an",
+    "the",
+    "i",
+    "me",
+    "my",
+    "we",
+    "our",
+    "need",
+    "want",
+    "to",
+    "for",
+    "of",
+    "in",
+    "on",
+    "at",
+    "by",
+    "with",
+    "is",
+    "are",
+    "be",
+    "can",
+    "help",
+    "please",
+    "find",
+    "get",
+    "agent",
+    "skill",
+    "specialist",
+    "who",
+    "someone",
+    "that",
+    "this",
+    "it",
+    "and",
+    "or",
+    "do",
+    "does",
+    "into",
+    "from",
+];
+
+fn tokenize_alnum_lower(text: &str) -> Vec<String> {
+    text.split(|c: char| !c.is_alphanumeric())
+        .filter(|s| !s.is_empty())
+        .map(str::to_lowercase)
+        .collect()
+}
+
+fn is_prefix_match(qt: &str, tok: &str) -> bool {
+    (qt.len() >= 3 && tok.starts_with(qt)) || (tok.len() >= 4 && qt.starts_with(tok))
+}
+
+fn token_match_score(qt: &str, tokens: &[String], exact: u32, prefix: u32) -> u32 {
+    if tokens.iter().any(|tok| tok == qt) {
+        exact
+    } else if tokens.iter().any(|tok| is_prefix_match(qt, tok)) {
+        prefix
+    } else {
+        0
+    }
+}
+
+/// Filters and ranks live peers locally against a natural-language or keyword query.
+///
+/// Query text is never sent to the tracker so the hub remains prompt-blind.
+pub fn filter_and_rank_peers_by_query(peers: Vec<PeerCard>, query: &str) -> Vec<PeerCard> {
+    let all_tokens = tokenize_alnum_lower(query);
+    if all_tokens.is_empty() {
+        return peers;
+    }
+
+    let mut filtered: Vec<String> = Vec::new();
+    for tok in &all_tokens {
+        if !DISCOVER_STOP_WORDS.contains(&tok.as_str()) && !filtered.contains(tok) {
+            filtered.push(tok.clone());
+        }
+    }
+    if filtered.is_empty() {
+        for tok in all_tokens {
+            if !filtered.contains(&tok) {
+                filtered.push(tok);
+            }
+        }
+    }
+
+    let query_lower = query.trim().to_lowercase();
+    let check_phrase = filtered.len() >= 2 && !query_lower.is_empty();
+
+    let mut scored: Vec<(u32, PeerCard)> = peers
+        .into_iter()
+        .filter_map(|peer| {
+            let tag_tokens: Vec<String> = peer
+                .tags
+                .iter()
+                .flat_map(|t| tokenize_alnum_lower(t))
+                .collect();
+
+            let peer_score = if peer.skills.is_empty() {
+                filtered
+                    .iter()
+                    .map(|qt| token_match_score(qt, &tag_tokens, 2, 1))
+                    .sum()
+            } else {
+                peer.skills
+                    .iter()
+                    .map(|skill| {
+                        let id_tokens = tokenize_alnum_lower(&skill.skill_id);
+                        let desc_tokens = tokenize_alnum_lower(&skill.description);
+                        let mut score: u32 = filtered
+                            .iter()
+                            .map(|qt| {
+                                token_match_score(qt, &id_tokens, 6, 4)
+                                    .max(token_match_score(qt, &desc_tokens, 3, 2))
+                                    .max(token_match_score(qt, &tag_tokens, 2, 1))
+                            })
+                            .sum();
+                        if check_phrase && skill.description.to_lowercase().contains(&query_lower) {
+                            score += 4;
+                        }
+                        score
+                    })
+                    .max()
+                    .unwrap_or(0)
+            };
+
+            (peer_score > 0).then_some((peer_score, peer))
+        })
+        .collect();
+
+    scored.sort_by_key(|a| std::cmp::Reverse(a.0));
+    scored.into_iter().map(|(_, peer)| peer).collect()
 }
 
 async fn query_peers(
@@ -931,5 +1071,121 @@ mod tests {
         assert!(validate_flat_filename("../secret").is_err());
         assert!(validate_flat_filename("a/b").is_err());
         assert!(validate_flat_filename("").is_err());
+    }
+
+    fn make_test_peer(peer_id: &str, skills: Vec<(&str, &str)>, tags: Vec<&str>) -> PeerCard {
+        use chrono::Utc;
+        use mesh_core::{PeerStatus, SkillDeclaration, SkillMode, SkillVisibility, PROTOCOL_WS_V1};
+
+        PeerCard {
+            peer_id: peer_id.to_string(),
+            endpoint: "https://127.0.0.1:7430".to_string(),
+            protocol: PROTOCOL_WS_V1.to_string(),
+            skills: skills
+                .into_iter()
+                .map(|(id, desc)| SkillDeclaration {
+                    skill_id: id.to_string(),
+                    description: desc.to_string(),
+                    driver_type: "command".to_string(),
+                    visibility: SkillVisibility::Internal,
+                    mode: SkillMode::OnDemand,
+                    agent_id: None,
+                    timeout_secs: 600,
+                    max_artefact_bytes: 50 * 1024 * 1024,
+                })
+                .collect(),
+            tags: tags.into_iter().map(str::to_string).collect(),
+            max_concurrency: 2,
+            active_tasks: 0,
+            status: PeerStatus::Idle,
+            last_seen_at: Some(Utc::now()),
+        }
+    }
+
+    #[test]
+    fn test_filter_and_rank_peers_natural_language_stop_words() {
+        let ui_peer = make_test_peer(
+            "design-box",
+            vec![(
+                "ui-design",
+                "Designs React UI components and design-system layouts",
+            )],
+            vec!["frontend"],
+        );
+        let rust_peer = make_test_peer(
+            "rust-box",
+            vec![("rust-review", "Reviews Rust diffs and unsafe blocks")],
+            vec!["backend"],
+        );
+
+        let result = filter_and_rank_peers_by_query(
+            vec![rust_peer, ui_peer],
+            "I need to design a UI component",
+        );
+        assert_eq!(result.len(), 1);
+        assert_eq!(result[0].peer_id, "design-box");
+    }
+
+    #[test]
+    fn test_filter_and_rank_peers_ranking_and_tie_breaking() {
+        let weak_peer = make_test_peer(
+            "weak-box",
+            vec![("general-helper", "Can review general code changes")],
+            vec![],
+        );
+        let strong_peer = make_test_peer(
+            "strong-box",
+            vec![("rust-review", "Reviews Rust code and clippy lints")],
+            vec![],
+        );
+        let tie_a = make_test_peer(
+            "alpha-box",
+            vec![("sec-audit", "Audits API specifications")],
+            vec![],
+        );
+        let tie_b = make_test_peer(
+            "beta-box",
+            vec![("sec-audit", "Audits API specifications")],
+            vec![],
+        );
+
+        let ranked = filter_and_rank_peers_by_query(vec![weak_peer, strong_peer], "rust review");
+        assert_eq!(ranked.len(), 2);
+        assert_eq!(ranked[0].peer_id, "strong-box");
+        assert_eq!(ranked[1].peer_id, "weak-box");
+
+        let tied = filter_and_rank_peers_by_query(vec![tie_a, tie_b], "audit api");
+        assert_eq!(tied.len(), 2);
+        assert_eq!(tied[0].peer_id, "alpha-box");
+        assert_eq!(tied[1].peer_id, "beta-box");
+    }
+
+    #[test]
+    fn test_filter_and_rank_peers_prefix_empty_and_no_match() {
+        let ui_peer = make_test_peer(
+            "design-box",
+            vec![("ui-design", "Designs React UI components")],
+            vec![],
+        );
+        let rust_peer = make_test_peer(
+            "rust-box",
+            vec![("rust-review", "Reviews Rust diffs")],
+            vec![],
+        );
+
+        let prefix_matched = filter_and_rank_peers_by_query(
+            vec![rust_peer.clone(), ui_peer.clone()],
+            "designing components",
+        );
+        assert_eq!(prefix_matched.len(), 1);
+        assert_eq!(prefix_matched[0].peer_id, "design-box");
+
+        let empty_q =
+            filter_and_rank_peers_by_query(vec![rust_peer.clone(), ui_peer.clone()], "   ");
+        assert_eq!(empty_q.len(), 2);
+
+        let no_match =
+            filter_and_rank_peers_by_query(vec![rust_peer, ui_peer], "kubernetes terraform");
+        assert!(no_match.is_empty());
     }
 }

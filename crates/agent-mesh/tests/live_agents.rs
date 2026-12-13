@@ -112,6 +112,7 @@ async fn live_agents_same_peer_discovery_qa_artefacts_loop_and_unregister() {
     let disc_auto = handle_discover(
         &peer_bundle_path,
         Some("auto-reviewer"),
+        None,
         &[],
         false,
         Some(&tracker_url),
@@ -122,6 +123,42 @@ async fn live_agents_same_peer_discovery_qa_artefacts_loop_and_unregister() {
     let auto_peers: Vec<PeerCard> = serde_json::from_str(&disc_auto.stdout).unwrap();
     assert_eq!(auto_peers.len(), 1);
     assert_eq!(auto_peers[0].skills[0].mode, SkillMode::OnDemand);
+
+    // 1b. Verify natural-language query discovery and human-readable descriptions
+    let disc_query = handle_discover(
+        &peer_bundle_path,
+        None,
+        Some("auto-discovered reviewer"),
+        &[],
+        false,
+        Some(&tracker_url),
+        true,
+    )
+    .await
+    .unwrap();
+    let query_peers: Vec<PeerCard> = serde_json::from_str(&disc_query.stdout).unwrap();
+    assert_eq!(query_peers.len(), 1);
+    assert!(query_peers[0]
+        .skills
+        .iter()
+        .any(|s| s.skill_id == "auto-reviewer"));
+
+    let disc_human = handle_discover(
+        &peer_bundle_path,
+        None,
+        None,
+        &[],
+        false,
+        Some(&tracker_url),
+        false,
+    )
+    .await
+    .unwrap();
+    assert!(
+        disc_human.stdout.contains("Auto-discovered reviewer agent"),
+        "expected skill description in human output: {}",
+        disc_human.stdout
+    );
 
     // 2. Start a live listening agent (`echo-test`) on local.sock
     let sock_for_listen = sock_path.clone();
@@ -144,6 +181,7 @@ async fn live_agents_same_peer_discovery_qa_artefacts_loop_and_unregister() {
         let disc_live = handle_discover(
             &peer_bundle_path,
             Some("echo-test"),
+            None,
             &[],
             false,
             Some(&tracker_url),
@@ -322,6 +360,7 @@ async fn live_agents_same_peer_discovery_qa_artefacts_loop_and_unregister() {
     let disc_after = handle_discover(
         &peer_bundle_path,
         Some("echo-test"),
+        None,
         &[],
         false,
         Some(&tracker_url),

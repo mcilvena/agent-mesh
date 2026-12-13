@@ -145,6 +145,70 @@ pub fn format_peers_human(peers: &[PeerCard]) -> String {
             skills.join(","),
             peer.tags.join(",")
         ));
+        for skill in &peer.skills {
+            let live_suffix = match skill.mode {
+                SkillMode::Live => " (live)",
+                SkillMode::OnDemand => "",
+            };
+            let desc = skill.description.trim();
+            if desc.is_empty() {
+                out.push_str(&format!("  - {}{}\n", skill.skill_id, live_suffix));
+            } else {
+                out.push_str(&format!(
+                    "  - {}{}: {}\n",
+                    skill.skill_id, live_suffix, desc
+                ));
+            }
+        }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use chrono::Utc;
+    use mesh_core::{PeerStatus, SkillDeclaration, SkillVisibility, PROTOCOL_WS_V1};
+
+    use super::*;
+
+    #[test]
+    fn test_format_peers_human_includes_descriptions_and_live_marker() {
+        let peers = vec![PeerCard {
+            peer_id: "workstation-b".to_string(),
+            endpoint: "https://127.0.0.1:7430".to_string(),
+            protocol: PROTOCOL_WS_V1.to_string(),
+            skills: vec![
+                SkillDeclaration {
+                    skill_id: "ui-design".to_string(),
+                    description: "Designs React UI components".to_string(),
+                    driver_type: "command".to_string(),
+                    visibility: SkillVisibility::Internal,
+                    mode: SkillMode::Live,
+                    agent_id: Some("designer-1".to_string()),
+                    timeout_secs: 600,
+                    max_artefact_bytes: 50 * 1024 * 1024,
+                },
+                SkillDeclaration {
+                    skill_id: "echo-test".to_string(),
+                    description: "   ".to_string(),
+                    driver_type: "command".to_string(),
+                    visibility: SkillVisibility::Internal,
+                    mode: SkillMode::OnDemand,
+                    agent_id: None,
+                    timeout_secs: 600,
+                    max_artefact_bytes: 50 * 1024 * 1024,
+                },
+            ],
+            tags: vec!["os=linux".to_string()],
+            max_concurrency: 2,
+            active_tasks: 0,
+            status: PeerStatus::Idle,
+            last_seen_at: Some(Utc::now()),
+        }];
+
+        let rendered = format_peers_human(&peers);
+        assert!(rendered.contains("workstation-b  status=Idle  slots=0/2  endpoint=https://127.0.0.1:7430  skills=[ui-design(live),echo-test]  tags=[os=linux]"));
+        assert!(rendered.contains("  - ui-design (live): Designs React UI components\n"));
+        assert!(rendered.contains("  - echo-test\n"));
+    }
 }
